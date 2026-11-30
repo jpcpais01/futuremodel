@@ -113,12 +113,19 @@ final class Watch {
           if (!want.contains(name)) continue;
           JSONObject prev = q.optJSONObject(name);
           JSONObject e = new JSONObject().put("p", x.optString("markPx", "")).put("o", x.optString("prevDayPx", "")).put("x", u.optBoolean("isDelisted", false));
-          long close = lastClose(c, name, System.currentTimeMillis());
+          long now = System.currentTimeMillis(), close = lastClose(c, name, now);
           if (close > 0) {
             // The day's change is measured from the previous session's close, like a broker shows it.
             // Same close as last time: reuse its price instead of asking again.
             String base = prev != null && prev.optLong("s") == close ? prev.optString("b", null) : closePrice(name, close);
             if (base != null) e.put("o", base).put("b", base).put("s", close);
+            // Outside the regular session the row shows the session's own result, and the move since its close
+            // (pre-market, after hours or overnight) on a smaller line.
+            long shut = closeOf(c, name, sessionOpen(c, name, now));
+            if (base != null && shut > 0 && shut <= now) {
+              String reg = prev != null && prev.optLong("rs") == shut ? prev.optString("r", null) : closePrice(name, shut);
+              if (reg != null) e.put("r", reg).put("rs", shut).put("e", phase(c, name, now));
+            }
           }
           q.put(name, e);
         }
@@ -191,7 +198,28 @@ final class Watch {
   static long lastClose(Context c, String coin, long now) {
     long open = sessionOpen(c, coin, now);
     if (open == 0) return 0;
-    long before = sessionOpen(c, coin, open - 1);
+    return closeOf(c, coin, sessionOpen(c, coin, open - 1));
+  }
+
+  /* Pre-market before the open on a trading day (from 04:00), after hours until 20:00, overnight the rest. */
+  static String phase(Context c, String coin, long now) {
+    JSONObject m = meta(c, coin);
+    String tz = m.optString("tz", "America/New_York"), at = m.optString("open", "09:30");
+    Calendar k = Calendar.getInstance(java.util.TimeZone.getTimeZone(tz));
+    k.setTimeInMillis(now);
+    int mins = k.get(Calendar.HOUR_OF_DAY) * 60 + k.get(Calendar.MINUTE);
+    int open = Integer.parseInt(at.substring(0, 2)) * 60 + Integer.parseInt(at.substring(3, 5));
+    Calendar t = (Calendar) k.clone();
+    t.set(Calendar.HOUR_OF_DAY, open / 60); t.set(Calendar.MINUTE, open % 60); t.set(Calendar.SECOND, 0); t.set(Calendar.MILLISECOND, 0);
+    boolean tradingToday = sessionOpen(c, coin, t.getTimeInMillis()) == t.getTimeInMillis();
+    boolean us = tz.equals("America/New_York");
+    if (tradingToday && mins < open) return !us || mins >= 4 * 60 ? "pre" : "night";
+    if (tradingToday && (!us || mins < 20 * 60)) return "post";
+    return us ? "night" : "post";
+  }
+
+  /* The close of the session that opened at the given moment. */
+  static long closeOf(Context c, String coin, long before) {
     if (before == 0) return 0;
     JSONObject m = meta(c, coin);
     String tz = m.optString("tz", "America/New_York"), at = m.optString("close", tz.equals("America/New_York") ? "16:00" : "15:30");

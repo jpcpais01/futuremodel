@@ -103,7 +103,13 @@ public class WatchService extends RemoteViewsService {
       v.setTextViewText(R.id.r_sym, Watch.sym(coin));
       v.setTextViewText(R.id.r_name, Watch.name(c, coin) + (when.isEmpty() ? "" : " · " + when));
       JSONObject q = quotes.optJSONObject(coin);
-      double px = q == null ? Double.NaN : parse(q.optString("p")), prev = q == null ? Double.NaN : parse(q.optString("o"));
+      double live = q == null ? Double.NaN : parse(q.optString("p")), prev = q == null ? Double.NaN : parse(q.optString("o"));
+      // Outside the regular session: the big numbers are the session's result, the small line the move since.
+      double reg = q == null ? Double.NaN : parse(q.optString("r"));
+      boolean ext = !Double.isNaN(reg) && reg > 0 && !Double.isNaN(live);
+      double px = ext ? reg : live;
+      v.setViewVisibility(R.id.r_ext, ext ? View.VISIBLE : View.GONE);
+      if (ext) v.setTextViewText(R.id.r_ext, extLine(q.optString("e"), live, reg, Watch.decimals(q.optString("p"), live)));
       if (Double.isNaN(px)) {
         v.setTextViewText(R.id.r_px, "—");
         v.setTextViewText(R.id.r_chg, "");
@@ -178,6 +184,24 @@ public class WatchService extends RemoteViewsService {
       sb.setSpan(new StyleSpan(Typeface.BOLD), a, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
       sb.append("   High ").append(Watch.num(hi, dec, false)).append("   Low ").append(Watch.num(lo, dec, false));
       v.setTextViewText(R.id.r_info, sb);
+    }
+
+    /* "POST  182.40  +0.32%": a quiet label, the live price, and the move since the close in its colour. */
+    private static CharSequence extLine(String phase, double live, double reg, int dec) {
+      String label = "pre".equals(phase) ? "PRE" : "night".equals(phase) ? "NIGHT" : "POST";
+      double pct = (live - reg) / reg * 100;
+      int col = pct > 0 ? 0xff3ddc97 : pct < 0 ? 0xffff5c7a : 0xffa9adbd;
+      SpannableStringBuilder sb = new SpannableStringBuilder();
+      sb.append(label);
+      sb.setSpan(new ForegroundColorSpan(0xff6d7186), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+      sb.setSpan(new android.text.style.RelativeSizeSpan(0.86f), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+      sb.append("  ");
+      int a = sb.length(); sb.append(Watch.num(live, dec, false));
+      sb.setSpan(new ForegroundColorSpan(0xffc9ccd8), a, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+      sb.append("  ");
+      a = sb.length(); sb.append(Watch.num(pct, 2, true)).append("%");
+      sb.setSpan(new ForegroundColorSpan(col), a, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+      return sb;
     }
 
     private static double parse(String s) { try { return s == null || s.isEmpty() ? Double.NaN : Double.parseDouble(s); } catch (Exception e) { return Double.NaN; } }
