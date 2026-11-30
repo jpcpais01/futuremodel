@@ -177,10 +177,14 @@ function quote(c) {
 }
 function tile(c) {
   const m = meta(c), s = sym(c);
-  if (m.bg) return textTile(m.g, m.bg, m.fg);
-  return `<span class="tile"><img src="../logos/${esc(m.logo || s)}.webp" alt="" draggable="false" onerror="this.parentNode.outerHTML=textTile(${esc(JSON.stringify(glyph(s)))},${esc(JSON.stringify(hashColor(s)))})"></span>`;
+  if (m.icon) return `<span class="tile"><img src="${esc(m.icon)}" alt="" draggable="false"></span>`;
+  // Hyperliquid's own icon, then the same symbol on XYZ, then the app's logos, then a monogram.
+  const srcs = ['coins/' + c.replace(':', '_') + '.webp'];
+  if (dex(c)) srcs.push('coins/xyz_' + s + '.webp');
+  srcs.push('../logos/' + (m.logo || s) + '.webp');
+  return `<span class="tile"><img src="${esc(srcs[0])}" data-next="${esc(srcs.slice(1).join('|'))}" data-g="${esc(m.g || glyph(s))}" data-b="${esc(m.bg || hashColor(s))}" data-f="${esc(m.fg || '')}" alt="" draggable="false" onerror="nextSrc(this)"></span>`;
 }
-function glyph(s) { return /^k[A-Z]/.test(s) ? s[1] : s.length <= 3 ? s : s[0]; }
+function glyph(s) { return /^k[A-Z]/.test(s) ? s[1] : s.length <= 3 ? s : s.slice(0, 2); }
 function textTile(g, bg, fg) {
   const size = g.length === 1 ? 19 : g.length === 2 ? 14.5 : 11.5;
   return `<span class="tile" style="background:linear-gradient(145deg,${bg},color-mix(in oklab,${bg} 45%,#07080d));color:${fg || '#fff'};font-size:${size}px">${esc(g)}</span>`;
@@ -188,6 +192,7 @@ function textTile(g, bg, fg) {
 const PAL = ['#8b7bff', '#2f7bff', '#22b39a', '#e9473b', '#f7a536', '#6d5cff', '#3aa0ff', '#d96b2b', '#1fa36a', '#c23b3b'];
 function hashColor(s) { let h = 0; for (const ch of s) h = (Math.imul(31, h) + ch.charCodeAt(0)) | 0; return PAL[Math.abs(h) % PAL.length]; }
 window.textTile = textTile;
+window.nextSrc = (img) => { const n = (img.dataset.next || '').split('|').filter(Boolean); if (n.length) { img.dataset.next = n.slice(1).join('|'); img.src = n[0]; } else img.parentNode.outerHTML = textTile(img.dataset.g, img.dataset.b, img.dataset.f); };
 
 // ------------------------------------------------------------------ the list
 

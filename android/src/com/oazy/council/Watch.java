@@ -247,13 +247,24 @@ final class Watch {
     }
   }
 
-  static final int CHART_BG = 0xff10121b;
+  /* The chart's card, drawn like the app's glass panels: a faint light gradient, a violet glow in the corner,
+     a lit top edge and a soft rim. Corners stay transparent so it sits on the widget's own background. */
+  static void glass(Canvas cv, int w, int h, float d) {
+    float r = 14 * d; RectF box = new RectF(0, 0, w, h);
+    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    p.setShader(new LinearGradient(0, 0, w * 0.35f, h, 0x17ffffff, 0x06ffffff, Shader.TileMode.CLAMP)); cv.drawRoundRect(box, r, r, p);
+    p.setShader(new android.graphics.RadialGradient(w * 0.12f, 0, Math.max(w, h) * 0.6f, 0x268b7bff, 0x008b7bff, Shader.TileMode.CLAMP)); cv.drawRoundRect(box, r, r, p);
+    p.setShader(new android.graphics.RadialGradient(w, h, Math.max(w, h) * 0.5f, 0x12ffd76a, 0x00ffd76a, Shader.TileMode.CLAMP)); cv.drawRoundRect(box, r, r, p);
+    p.setShader(null); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1, d * 0.8f));
+    p.setShader(new LinearGradient(0, 0, 0, h, 0x2effffff, 0x0affffff, Shader.TileMode.CLAMP));
+    float i = p.getStrokeWidth() / 2; cv.drawRoundRect(new RectF(i, i, w - i, h - i), r - i, r - i, p);
+  }
 
   /* A candle chart in the app's colours: faint grid, price scale on the right, last price marked. */
   static Bitmap chart(Context c, double[][] k, int w, int h, float d) {
-    Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565);
+    Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
     Canvas cv = new Canvas(out);
-    cv.drawColor(CHART_BG);
+    glass(cv, w, h, d);
     if (k == null || k.length == 0) return out;
     Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     double hi = -Double.MAX_VALUE, lo = Double.MAX_VALUE;
@@ -275,10 +286,23 @@ final class Watch {
       float yy = (float) y.applyAsDouble(v);
       cv.drawLine(left, yy, right, yy, grid);
       p.setColor(0xff6d7286);
-      cv.drawText(num(v, Math.max(dec, 0), false), right + 6 * d, yy + 3.5f * d, p);
+      // leave room for the last-price tag
+      if (Math.abs(yy - (float) y.applyAsDouble(k[k.length - 1][4])) > 15 * d) cv.drawText(num(v, Math.max(dec, 0), false), right + 6 * d, yy + 3.5f * d, p);
+    }
+    // a soft glow under the closes, in the colour of the move
+    int n = k.length;
+    {
+      float st = (right - left) / Math.max(n, 1);
+      android.graphics.Path area = new android.graphics.Path();
+      area.moveTo(left + st * 0.5f, bottom);
+      for (int i = 0; i < n; i++) area.lineTo(left + st * (i + 0.5f), (float) y.applyAsDouble(k[i][4]));
+      area.lineTo(left + st * (n - 0.5f), bottom); area.close();
+      int mc = k[n - 1][4] >= k[0][1] ? 0x3ddc97 : 0xff5c7a;
+      Paint ap = new Paint(Paint.ANTI_ALIAS_FLAG);
+      ap.setShader(new LinearGradient(0, top, 0, bottom, 0x30000000 | mc, 0x00000000 | mc, Shader.TileMode.CLAMP));
+      cv.drawPath(area, ap);
     }
     // candles
-    int n = k.length;
     float step = (right - left) / Math.max(n, 1), body = Math.max(1f, step * 0.64f), wick = Math.max(1f, d * 0.7f);
     p.setStyle(Paint.Style.FILL);
     for (int i = 0; i < n; i++) {
@@ -331,10 +355,18 @@ final class Watch {
     Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     float r = s * 0.28f; RectF box = new RectF(0, 0, s, s);
     Bitmap logo = null;
-    if (!m.has("bg")) {
-      try (InputStream in = c.getAssets().open("www/logos/" + m.optString("logo", sym) + ".webp")) { logo = BitmapFactory.decodeStream(in); } catch (Exception ignored) {}
+    // Our own designed icons first, then Hyperliquid's market icon, then the app's company logos.
+    java.util.List<String> paths = new java.util.ArrayList<>();
+    if (m.has("icon")) paths.add("www/watch/" + m.optString("icon"));
+    paths.add("www/watch/coins/" + coin.replace(':', '_') + ".webp");
+    if (!dex(coin).isEmpty()) paths.add("www/watch/coins/xyz_" + sym + ".webp");
+    paths.add("www/logos/" + m.optString("logo", sym) + ".webp");
+    for (String path : paths) {
+      if (logo != null) break;
+      try (InputStream in = c.getAssets().open(path)) { logo = BitmapFactory.decodeStream(in); } catch (Exception ignored) {}
     }
     if (logo != null) {
+      p.setColor(0xff11131c); cv.drawRoundRect(box, r, r, p);
       BitmapShader sh = new BitmapShader(logo, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
       Matrix mx = new Matrix(); mx.setScale(s / (float) logo.getWidth(), s / (float) logo.getHeight()); sh.setLocalMatrix(mx);
       p.setShader(sh); cv.drawRoundRect(box, r, r, p);
@@ -342,9 +374,11 @@ final class Watch {
       int bg = parse(m.optString("bg", ""), hashColor(sym));
       p.setShader(new LinearGradient(0, 0, s * 0.8f, s, bg, mix(bg, Color.rgb(7, 8, 13), 0.55f), Shader.TileMode.CLAMP));
       cv.drawRoundRect(box, r, r, p);
+      p.setShader(new android.graphics.RadialGradient(s * 0.25f, s * 0.08f, s * 0.9f, 0x40ffffff, 0x00ffffff, Shader.TileMode.CLAMP));
+      cv.drawRoundRect(box, r, r, p);
       p.setShader(null);
       String g = m.optString("g", "");
-      if (g.isEmpty()) g = sym.startsWith("k") && sym.length() > 1 && Character.isUpperCase(sym.charAt(1)) ? sym.substring(1, 2) : sym.substring(0, Math.min(sym.length(), sym.length() <= 3 ? sym.length() : 1));
+      if (g.isEmpty()) g = sym.startsWith("k") && sym.length() > 1 && Character.isUpperCase(sym.charAt(1)) ? sym.substring(1, 2) : sym.length() <= 3 ? sym : sym.substring(0, 2);
       p.setColor(parse(m.optString("fg", ""), Color.WHITE));
       p.setTypeface(heavy(c));
       p.setTextSize(s * (g.length() == 1 ? 0.5f : g.length() == 2 ? 0.38f : 0.3f));

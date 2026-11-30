@@ -141,11 +141,11 @@ public class WatchService extends RemoteViewsService {
         v.setInt(RG[k], "setBackgroundResource", on ? R.drawable.watch_chip_on : R.drawable.watch_chip);
         v.setOnClickFillInIntent(RG[k], new Intent().putExtra("coin", coin).putExtra("range", Watch.RANGES[k]));
       }
-      float dens = c.getResources().getDisplayMetrics().density, d = Math.min(dens, 2f);
+      float dens = c.getResources().getDisplayMetrics().density, d = Math.min(dens, 1.75f);
       int wDp = 0;
       try { wDp = AppWidgetManager.getInstance(c).getAppWidgetOptions(widgetId).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH); } catch (Exception ignored) {}
       if (wDp < 160) wDp = 340;
-      int w = (int) ((wDp - 34) * d), h = (int) (148 * d);
+      int w = (int) ((wDp - 32) * d), h = (int) (150 * d);
       if (candles == null || candles.length == 0) {
         v.setImageViewIcon(R.id.r_chart, Icon.createWithBitmap(Watch.chart(c, null, Math.max(w, 10), h, d)));
         v.setViewVisibility(R.id.r_msg, View.VISIBLE);
