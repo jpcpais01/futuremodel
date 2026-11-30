@@ -23,6 +23,7 @@ import java.util.Date;
 public class WatchWidget extends AppWidgetProvider {
   static final String REFRESH = "com.oazy.council.watch.REFRESH";
   static final String TICK = "com.oazy.council.watch.TICK";
+  static final String ROW = "com.oazy.council.watch.ROW";
   private static volatile boolean busy;
 
   @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
@@ -37,6 +38,17 @@ public class WatchWidget extends AppWidgetProvider {
   @Override public void onReceive(Context c, Intent i) {
     super.onReceive(c, i);
     String a = i.getAction();
+    if (ROW.equals(a)) {
+      // A row (open or close its chart) or one of its range buttons was tapped.
+      String coin = i.getStringExtra("coin"), range = i.getStringExtra("range");
+      if (coin == null) return;
+      android.content.SharedPreferences.Editor e = Watch.prefs(c).edit();
+      if (range != null) e.putString("open", coin).putString("range", range);
+      else e.putString("open", coin.equals(Watch.openCoin(c)) ? "" : coin);
+      e.apply();
+      AppWidgetManager.getInstance(c).notifyAppWidgetViewDataChanged(ids(c), R.id.w_list);
+      return;
+    }
     if (REFRESH.equals(a) || TICK.equals(a)) {
       if (ids(c).length == 0) return;
       fetch(c, goAsync());
@@ -115,9 +127,9 @@ public class WatchWidget extends AppWidgetProvider {
       v.setOnClickPendingIntent(R.id.w_refresh, PendingIntent.getBroadcast(c, 1, new Intent(c, WatchWidget.class).setAction(REFRESH), flags()));
       v.setOnClickPendingIntent(R.id.w_settings, PendingIntent.getActivity(c, 3, new Intent(c, WatchSettings.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags()));
       v.setOnClickPendingIntent(R.id.w_brand, PendingIntent.getActivity(c, 4, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags()));
-      // Tapping a row opens that market on Hyperliquid; each row fills in its market.
+      // Tapping a row opens its chart; each row and range button fills in its market (and range).
       int mut = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
-      v.setPendingIntentTemplate(R.id.w_list, PendingIntent.getActivity(c, 5, new Intent(c, WatchOpen.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | mut));
+      v.setPendingIntentTemplate(R.id.w_list, PendingIntent.getBroadcast(c, 5, new Intent(c, WatchWidget.class).setAction(ROW), PendingIntent.FLAG_UPDATE_CURRENT | mut));
       m.updateAppWidget(id, v);
     }
   }

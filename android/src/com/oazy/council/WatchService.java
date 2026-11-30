@@ -1,7 +1,13 @@
 package com.oazy.council;
 
 import android.content.Context;
+import android.appwidget.AppWidgetManager;
 import android.content.Intent;
+import android.graphics.Typeface;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
 import android.text.format.DateFormat;
 import android.util.TypedValue;
 import android.view.View;
@@ -17,7 +23,7 @@ import java.util.List;
 
 /* Builds the widget's rows: a small heading for each group, then one row per market. */
 public class WatchService extends RemoteViewsService {
-  @Override public RemoteViewsFactory onGetViewFactory(Intent intent) { return new Rows(getApplicationContext()); }
+  @Override public RemoteViewsFactory onGetViewFactory(Intent intent) { return new Rows(getApplicationContext(), intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)); }
 
   static final class Row { final String group, coin; Row(String g, String c) { group = g; coin = c; } }
 
@@ -27,8 +33,11 @@ public class WatchService extends RemoteViewsService {
     private JSONObject quotes = new JSONObject();
     private String when = "";
     private int tilePx;
+    private final int widgetId;
+    private String open = "", range = "1D";
+    private double[][] candles;
 
-    Rows(Context c) { this.c = c; }
+    Rows(Context c, int widgetId) { this.c = c; this.widgetId = widgetId; }
 
     @Override public void onCreate() { tilePx = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 38, c.getResources().getDisplayMetrics()); }
     @Override public void onDestroy() {}
@@ -48,6 +57,11 @@ public class WatchService extends RemoteViewsService {
         if (!name.isEmpty()) rows.add(new Row(name, null));
         for (int j = 0; j < it.length(); j++) rows.add(new Row(null, it.optString(j)));
       }
+      // The open chart's candles are read here, off the main thread, so the row opens with its chart drawn.
+      open = Watch.openCoin(c); range = Watch.range(c); candles = null;
+      boolean listed = false; for (Row r : rows) if (open.equals(r.coin)) listed = true;
+      if (!listed) open = "";
+      if (!open.isEmpty()) candles = Watch.candles(open, range);
     }
 
     @Override public int getCount() { return rows.size(); }
@@ -98,8 +112,51 @@ public class WatchService extends RemoteViewsService {
       }
       boolean last = i + 1 >= rows.size() || rows.get(i + 1).coin == null;
       v.setViewVisibility(R.id.r_line, last ? View.INVISIBLE : View.VISIBLE);
-      v.setOnClickFillInIntent(R.id.r_root, new Intent().putExtra("coin", coin));
+      v.setOnClickFillInIntent(R.id.r_top, new Intent().putExtra("coin", coin));
+      boolean isOpen = coin.equals(open);
+      v.setViewVisibility(R.id.r_panel, isOpen ? View.VISIBLE : View.GONE);
+      v.setInt(R.id.r_root, "setBackgroundResource", isOpen ? R.drawable.watch_row_open : 0);
+      if (isOpen) panel(v, coin);
       return v;
+    }
+
+    private static final int[] RG = { R.id.r_rg0, R.id.r_rg1, R.id.r_rg2, R.id.r_rg3, R.id.r_rg4 };
+
+    /* The chart under an opened row: a line about the range, the candles, and the range buttons. */
+    private void panel(RemoteViews v, String coin) {
+      for (int k = 0; k < RG.length; k++) {
+        boolean on = Watch.RANGES[k].equals(range);
+        v.setTextViewText(RG[k], Watch.RANGE_LABELS[k]);
+        v.setTextColor(RG[k], on ? 0xff0b0c12 : 0xffa9adbd);
+        v.setInt(RG[k], "setBackgroundResource", on ? R.drawable.watch_chip_on : R.drawable.watch_chip);
+        v.setOnClickFillInIntent(RG[k], new Intent().putExtra("coin", coin).putExtra("range", Watch.RANGES[k]));
+      }
+      float dens = c.getResources().getDisplayMetrics().density, d = Math.min(dens, 2f);
+      int wDp = 0;
+      try { wDp = AppWidgetManager.getInstance(c).getAppWidgetOptions(widgetId).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH); } catch (Exception ignored) {}
+      if (wDp < 160) wDp = 340;
+      int w = (int) ((wDp - 34) * d), h = (int) (148 * d);
+      if (candles == null || candles.length == 0) {
+        v.setImageViewBitmap(R.id.r_chart, Watch.chart(c, null, Math.max(w, 10), h, d));
+        v.setViewVisibility(R.id.r_msg, View.VISIBLE);
+        v.setTextViewText(R.id.r_msg, candles == null ? "Couldn't reach Hyperliquid. Tap ↻ to try again." : "No trading in this range yet.");
+        v.setTextViewText(R.id.r_info, Watch.RANGE_LABELS[java.util.Arrays.asList(Watch.RANGES).indexOf(range)]);
+        return;
+      }
+      v.setViewVisibility(R.id.r_msg, View.GONE);
+      v.setImageViewBitmap(R.id.r_chart, Watch.chart(c, candles, w, h, d));
+      double first = candles[0][1], lastPx = candles[candles.length - 1][4], hi = -Double.MAX_VALUE, lo = Double.MAX_VALUE;
+      for (double[] x : candles) { hi = Math.max(hi, x[2]); lo = Math.min(lo, x[3]); }
+      double pct = first > 0 ? (lastPx - first) / first * 100 : 0;
+      String label = Watch.RANGE_LABELS[java.util.Arrays.asList(Watch.RANGES).indexOf(range)];
+      int dec = Watch.decimals(String.valueOf(lastPx), lastPx);
+      SpannableStringBuilder sb = new SpannableStringBuilder();
+      sb.append(label).append("  ");
+      int a = sb.length(); sb.append(Watch.num(pct, 2, true)).append("%");
+      sb.setSpan(new ForegroundColorSpan(pct > 0 ? 0xff3ddc97 : pct < 0 ? 0xffff5c7a : 0xffa9adbd), a, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+      sb.setSpan(new StyleSpan(Typeface.BOLD), a, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+      sb.append("   High ").append(Watch.num(hi, dec, false)).append("   Low ").append(Watch.num(lo, dec, false));
+      v.setTextViewText(R.id.r_info, sb);
     }
 
     private static double parse(String s) { try { return s == null || s.isEmpty() ? Double.NaN : Double.parseDouble(s); } catch (Exception e) { return Double.NaN; } }

@@ -21,7 +21,7 @@ One app, **Oazy Research**, for Windows and Android. Viewing needs nothing: it r
 
 - **Your Anthropic key** is pasted when you convene the council. It is used for that meeting only and never saved anywhere.
 - **A GitHub token** is only needed to save meetings: a fine-grained token for this repository with Contents set to Read and write. The app keeps it on the device, locked by the system.
-- **Watchlist widget (Android)**: a home-screen list of live Hyperliquid prices (crypto, stocks, indices, commodities), grouped your way. Long-press the home screen → Widgets → Oazy Research → Oazy Watchlist. The gear edits the list; ↻ refreshes; tapping a market opens it on Hyperliquid. Free public data, no account, no key.
+- **Watchlist widget (Android)**: a home-screen list of live Hyperliquid prices (crypto, stocks, indices, commodities), grouped your way. Long-press the home screen → Widgets → Oazy Research → Oazy Watchlist. The gear edits the list; ↻ refreshes; tapping a market drops down its candle chart (Today, 1W, 1M, 3M, YTD). Free public data, no account, no key.
 - **Rehearse for free** plays a whole meeting with stand-in answers: no AI, no cost, nothing saved.
 
 Windows: `OazyResearch.exe` (portable) or `OazyResearchSetup.exe` (installs the Start menu app). Android: [`release/OazyResearch.apk`](release/OazyResearch.apk).

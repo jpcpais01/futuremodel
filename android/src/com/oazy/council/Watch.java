@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.DashPathEffect;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
@@ -26,6 +27,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.text.NumberFormat;
+import java.util.Calendar;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Locale;
@@ -122,7 +124,7 @@ final class Watch {
     return ok;
   }
 
-  private static String post(String json) throws Exception {
+  static String post(String json) throws Exception {
     HttpURLConnection h = (HttpURLConnection) new URL(API).openConnection();
     try {
       h.setConnectTimeout(12000); h.setReadTimeout(20000); h.setDoOutput(true);
@@ -180,6 +182,129 @@ final class Watch {
     String s = f.format(Math.abs(v));
     if (v < 0 && !s.matches("[0.,\\s  ]+")) return MINUS + s;
     return sign && v > 0 ? "+" + s : s;
+  }
+
+
+  // ---------------------------------------------------------------- charts
+
+  static final String[] RANGES = { "1D", "1W", "1M", "3M", "YTD" };
+  static final String[] RANGE_LABELS = { "Today", "1W", "1M", "3M", "YTD" };
+
+  static String openCoin(Context c) { return prefs(c).getString("open", ""); }
+  static String range(Context c) { String r = prefs(c).getString("range", "1D"); for (String x : RANGES) if (x.equals(r)) return r; return "1D"; }
+
+  private static long startOfToday() {
+    Calendar k = Calendar.getInstance(); k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+    return k.getTimeInMillis();
+  }
+  private static long startOfYear() {
+    Calendar k = Calendar.getInstance(); k.set(Calendar.DAY_OF_YEAR, 1); k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
+    return k.getTimeInMillis();
+  }
+  /* Where a range starts, and the candle size that gives it a readable number of candles. */
+  static long rangeStart(String r) {
+    long now = System.currentTimeMillis();
+    switch (r) {
+      case "1W": return now - 7L * 86_400_000L;
+      case "1M": return now - 30L * 86_400_000L;
+      case "3M": return now - 91L * 86_400_000L;
+      case "YTD": return startOfYear();
+      default: return startOfToday();
+    }
+  }
+  static String interval(String r) {
+    switch (r) {
+      case "1W": return "1h";
+      case "1M": return "4h";
+      case "3M": case "YTD": return "1d";
+      default: return System.currentTimeMillis() - startOfToday() < 3 * 3_600_000L ? "5m" : "15m";
+    }
+  }
+
+  private static final Map<String, Object[]> CANDLES = new HashMap<>();   // coin|range -> {fetchedAt, double[][]}
+
+  /* Candles as {time, open, high, low, close}, read from Hyperliquid and kept for a minute or five. */
+  static double[][] candles(String coin, String r) {
+    String k = coin + "|" + r;
+    long ttl = "1D".equals(r) ? 60_000L : 300_000L;
+    synchronized (CANDLES) {
+      Object[] hit = CANDLES.get(k);
+      if (hit != null && System.currentTimeMillis() - (Long) hit[0] < ttl) return (double[][]) hit[1];
+    }
+    try {
+      long now = System.currentTimeMillis();
+      String body = post("{\"type\":\"candleSnapshot\",\"req\":{\"coin\":" + JSONObject.quote(coin) + ",\"interval\":\"" + interval(r) + "\",\"startTime\":" + rangeStart(r) + ",\"endTime\":" + now + "}}");
+      JSONArray a = new JSONArray(body);
+      double[][] out = new double[a.length()][];
+      for (int i = 0; i < a.length(); i++) {
+        JSONObject x = a.getJSONObject(i);
+        out[i] = new double[] { x.getLong("t"), x.getDouble("o"), x.getDouble("h"), x.getDouble("l"), x.getDouble("c") };
+      }
+      synchronized (CANDLES) { CANDLES.put(k, new Object[] { now, out }); }
+      return out;
+    } catch (Exception e) {
+      synchronized (CANDLES) { Object[] hit = CANDLES.get(k); return hit == null ? null : (double[][]) hit[1]; }
+    }
+  }
+
+  static final int CHART_BG = 0xff10121b;
+
+  /* A candle chart in the app's colours: faint grid, price scale on the right, last price marked. */
+  static Bitmap chart(Context c, double[][] k, int w, int h, float d) {
+    Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565);
+    Canvas cv = new Canvas(out);
+    cv.drawColor(CHART_BG);
+    if (k == null || k.length == 0) return out;
+    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    double hi = -Double.MAX_VALUE, lo = Double.MAX_VALUE;
+    for (double[] x : k) { hi = Math.max(hi, x[2]); lo = Math.min(lo, x[3]); }
+    if (hi <= lo) { hi = lo * 1.001 + 1e-9; lo = lo * 0.999; }
+    double pad = (hi - lo) * 0.08; hi += pad; lo -= pad;
+    float axis = 52 * d, top = 8 * d, bottom = h - 8 * d, left = 6 * d, right = w - axis;
+    final double H = hi, L = lo;
+    java.util.function.DoubleUnaryOperator y = (v) -> top + (H - v) / (H - L) * (bottom - top);
+    // grid + labels
+    p.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+    p.setTextSize(9.5f * d);
+    int dec = decimals(String.valueOf(k[k.length - 1][4]), k[k.length - 1][4]);
+    if ((hi - lo) > 100) dec = Math.min(dec, 0); else if ((hi - lo) > 5) dec = Math.min(dec, 2);
+    Paint grid = new Paint(); grid.setColor(0x14ffffff); grid.setStrokeWidth(Math.max(1, d * 0.6f));
+    grid.setPathEffect(new DashPathEffect(new float[] { 3 * d, 4 * d }, 0));
+    for (int i = 0; i <= 3; i++) {
+      double v = lo + pad + (hi - lo - 2 * pad) * i / 3.0;
+      float yy = (float) y.applyAsDouble(v);
+      cv.drawLine(left, yy, right, yy, grid);
+      p.setColor(0xff6d7286);
+      cv.drawText(num(v, Math.max(dec, 0), false), right + 6 * d, yy + 3.5f * d, p);
+    }
+    // candles
+    int n = k.length;
+    float step = (right - left) / Math.max(n, 1), body = Math.max(1f, step * 0.64f), wick = Math.max(1f, d * 0.7f);
+    p.setStyle(Paint.Style.FILL);
+    for (int i = 0; i < n; i++) {
+      double[] x = k[i];
+      boolean up = x[4] >= x[1];
+      p.setColor(up ? 0xff3ddc97 : 0xffff5c7a);
+      float cx = left + step * (i + 0.5f);
+      cv.drawRect(cx - wick / 2, (float) y.applyAsDouble(x[2]), cx + wick / 2, (float) y.applyAsDouble(x[3]), p);
+      float a = (float) y.applyAsDouble(Math.max(x[1], x[4])), b = (float) y.applyAsDouble(Math.min(x[1], x[4]));
+      if (b - a < wick) b = a + wick;
+      cv.drawRect(cx - body / 2, a, cx + body / 2, b, p);
+    }
+    // last price
+    double last = k[n - 1][4], first = k[0][1];
+    int col = last >= first ? 0xff3ddc97 : 0xffff5c7a;
+    float ly = (float) y.applyAsDouble(last);
+    Paint dash = new Paint(Paint.ANTI_ALIAS_FLAG); dash.setColor(col); dash.setAlpha(150); dash.setStrokeWidth(Math.max(1, d * 0.8f));
+    dash.setPathEffect(new DashPathEffect(new float[] { 2 * d, 3 * d }, 0));
+    cv.drawLine(left, ly, right, ly, dash);
+    String lbl = num(last, Math.abs(last) >= 1000 ? 0 : Math.abs(last) >= 1 ? 2 : Math.min(6, decimals(String.valueOf(last), last)), false);
+    p.setTextSize(9.5f * d); p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+    float tw = p.measureText(lbl), bh = 15 * d;
+    float by = Math.max(0, Math.min(h - bh, ly - bh / 2));
+    p.setColor(col); cv.drawRoundRect(new RectF(right + 2 * d, by, Math.min(w - 1, right + 2 * d + tw + 8 * d), by + bh), 4 * d, 4 * d, p);
+    p.setColor(0xff07080d); cv.drawText(lbl, right + 6 * d, by + bh / 2 + 3.4f * d, p);
+    return out;
   }
 
   // ---------------------------------------------------------------- tiles

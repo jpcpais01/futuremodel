@@ -207,7 +207,7 @@ function render() {
   h += `<button class="ghost" id="newg">${ICON.plus}New group</button>
     <div class="sec">Refresh every</div>
     <div class="chips" id="every">${[[5, '5 min'], [15, '15 min'], [30, '30 min'], [60, '1 hour']].map(([v, l]) => `<button class="chip ${cfg.every === v ? 'on' : ''}" data-every="${v}">${l}</button>`).join('')}</div>
-    <p class="note">The widget refreshes while your phone is in use and never wakes it up, so it costs almost no battery. The ↻ button on the widget refreshes right away. Tap a market on the widget to open it on Hyperliquid.</p>
+    <p class="note">The widget refreshes while your phone is in use and never wakes it up, so it costs almost no battery. The ↻ button on the widget refreshes right away. Tap a market on the widget to open its candle chart (Today, 1W, 1M, 3M, YTD); tap it again to close.</p>
     <p class="note">Prices are Hyperliquid's mark prices; the change is against 24 hours ago. Free public data, no account and no key.</p>`;
   main.innerHTML = h;
 }
