@@ -47,7 +47,15 @@ public class WatchWidget extends AppWidgetProvider {
       if (range != null) e.putString("open", coin).putString("range", range);
       else e.putString("open", coin.equals(Watch.openCoin(c)) ? "" : coin);
       e.apply();
-      AppWidgetManager.getInstance(c).notifyAppWidgetViewDataChanged(ids(c), R.id.w_list);
+      AppWidgetManager m = AppWidgetManager.getInstance(c);
+      m.notifyAppWidgetViewDataChanged(ids(c), R.id.w_list);
+      // Keep the opened market in view instead of letting the list jump.
+      int pos = Watch.openCoin(c).isEmpty() ? -1 : rowIndex(c, coin);
+      if (pos >= 0) for (int id : ids(c)) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.watch_widget);
+        v.setScrollPosition(R.id.w_list, pos);
+        m.partiallyUpdateAppWidget(id, v);
+      }
       return;
     }
     if (REFRESH.equals(a) || TICK.equals(a)) {
@@ -69,7 +77,7 @@ public class WatchWidget extends AppWidgetProvider {
     new Thread(() -> {
       try { Watch.refresh(app); } finally {
         busySince = 0;
-        draw(app);
+        header(app);
         AppWidgetManager.getInstance(app).notifyAppWidgetViewDataChanged(ids(app), R.id.w_list);
         if (pr != null) pr.finish();
       }
@@ -97,6 +105,38 @@ public class WatchWidget extends AppWidgetProvider {
   private static int flags() { return PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0); }
   private static PendingIntent tick(Context c) {
     return PendingIntent.getBroadcast(c, 2, new Intent(c, WatchWidget.class).setAction(TICK), flags());
+  }
+
+  /* Where a market sits in the list (group headings count as rows). */
+  static int rowIndex(Context c, String coin) {
+    org.json.JSONArray gs = Watch.config(c).optJSONArray("groups");
+    int n = 0;
+    for (int i = 0; gs != null && i < gs.length(); i++) {
+      JSONObject g = gs.optJSONObject(i); if (g == null) continue;
+      org.json.JSONArray it = g.optJSONArray("items");
+      if (it == null || it.length() == 0) continue;
+      if (!g.optString("name", "").isEmpty()) n++;
+      for (int j = 0; j < it.length(); j++, n++) if (coin.equals(it.optString(j))) return n;
+    }
+    return -1;
+  }
+
+  /* Only the "Updated" line: a partial update, so the list keeps its scroll position. */
+  static void header(Context c) {
+    AppWidgetManager m = AppWidgetManager.getInstance(c);
+    for (int id : ids(c)) {
+      RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.watch_widget);
+      v.setTextViewText(R.id.w_sub, subtitle(c));
+      m.partiallyUpdateAppWidget(id, v);
+    }
+  }
+
+  static String subtitle(Context c) {
+    JSONObject cache = Watch.cache(c);
+    long t = cache.optLong("t", 0);
+    boolean off = "offline".equals(cache.optString("err"));
+    if (t == 0) return off ? "No connection" : "Hyperliquid";
+    return "Updated " + DateFormat.getTimeFormat(c).format(new Date(t)) + (off ? " \u00b7 offline" : "");
   }
 
   static void draw(Context c) {

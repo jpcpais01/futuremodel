@@ -31,6 +31,7 @@ public class WatchService extends RemoteViewsService {
   static final class Rows implements RemoteViewsFactory {
     private final Context c;
     private final List<Row> rows = new ArrayList<>();
+    private final List<Long> ids = new ArrayList<>();
     private JSONObject quotes = new JSONObject();
     private String when = "";
     private int tilePx;
@@ -58,6 +59,13 @@ public class WatchService extends RemoteViewsService {
         if (!name.isEmpty()) rows.add(new Row(name, null));
         for (int j = 0; j < it.length(); j++) rows.add(new Row(null, it.optString(j)));
       }
+      ids.clear();
+      java.util.Map<String, Integer> seen = new java.util.HashMap<>();
+      for (Row r : rows) {
+        String k = r.coin == null ? "group:" + r.group : r.coin;
+        int n = seen.containsKey(k) ? seen.get(k) + 1 : 0; seen.put(k, n);
+        ids.add(((long) k.hashCode() << 8) ^ n);
+      }
       // The open chart's candles are read here, off the main thread, so the row opens with its chart drawn.
       open = Watch.openCoin(c); range = Watch.range(c); candles = null;
       boolean listed = false; for (Row r : rows) if (open.equals(r.coin)) listed = true;
@@ -67,8 +75,9 @@ public class WatchService extends RemoteViewsService {
 
     @Override public int getCount() { return rows.size(); }
     @Override public int getViewTypeCount() { return 2; }
-    @Override public long getItemId(int i) { return i; }
-    @Override public boolean hasStableIds() { return false; }
+    // Stable ids let the list keep its place when a chart opens or changes range.
+    @Override public long getItemId(int i) { return i < ids.size() ? ids.get(i) : i; }
+    @Override public boolean hasStableIds() { return true; }
     @Override public RemoteViews getLoadingView() { return null; }
 
     @Override public RemoteViews getViewAt(int i) {
