@@ -30,7 +30,9 @@ public class WatchWidget extends AppWidgetProvider {
     draw(c);
     schedule(c);
     // Read prices through our own broadcast, which keeps the app alive until the read finishes.
-    if (stale(c)) c.sendBroadcast(new Intent(c, WatchWidget.class).setAction(REFRESH));
+    // (also draws an open chart that is not in memory yet, e.g. after the phone restarted)
+    if (stale(c) || (!Watch.openCoin(c).isEmpty() && Watch.cachedCandles(Watch.openCoin(c), Watch.range(c)) == null))
+      c.sendBroadcast(new Intent(c, WatchWidget.class).setAction(REFRESH));
   }
 
   @Override public void onEnabled(Context c) { schedule(c); }
@@ -46,16 +48,11 @@ public class WatchWidget extends AppWidgetProvider {
       android.content.SharedPreferences.Editor e = Watch.prefs(c).edit();
       if (range != null) e.putString("open", coin).putString("range", range);
       else e.putString("open", coin.equals(Watch.openCoin(c)) ? "" : coin);
-      e.apply();
-      AppWidgetManager m = AppWidgetManager.getInstance(c);
-      m.notifyAppWidgetViewDataChanged(ids(c), R.id.w_list);
-      // Keep the opened market in view instead of letting the list jump.
-      int pos = Watch.openCoin(c).isEmpty() ? -1 : rowIndex(c, coin);
-      if (pos >= 0) for (int id : ids(c)) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.watch_widget);
-        v.setScrollPosition(R.id.w_list, pos);
-        m.partiallyUpdateAppWidget(id, v);
-      }
+      e.commit();
+      // Build the finished list (reading the chart first, off the main thread), then swap it in at once.
+      final Context app = c.getApplicationContext();
+      final PendingResult pr = goAsync();
+      new Thread(() -> { try { rows(app, true); } finally { pr.finish(); } }, "watch-row").start();
       return;
     }
     if (REFRESH.equals(a) || TICK.equals(a)) {
@@ -78,7 +75,7 @@ public class WatchWidget extends AppWidgetProvider {
       try { Watch.refresh(app); } finally {
         busySince = 0;
         header(app);
-        AppWidgetManager.getInstance(app).notifyAppWidgetViewDataChanged(ids(app), R.id.w_list);
+        rows(app, true);
         if (pr != null) pr.finish();
       }
     }, "watch-refresh").start();
@@ -90,7 +87,6 @@ public class WatchWidget extends AppWidgetProvider {
   static void changed(Context c) {
     schedule(c);
     draw(c);
-    AppWidgetManager.getInstance(c).notifyAppWidgetViewDataChanged(ids(c), R.id.w_list);
     fetch(c, null);
   }
 
@@ -105,6 +101,21 @@ public class WatchWidget extends AppWidgetProvider {
   private static int flags() { return PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0); }
   private static PendingIntent tick(Context c) {
     return PendingIntent.getBroadcast(c, 2, new Intent(c, WatchWidget.class).setAction(TICK), flags());
+  }
+
+  static final boolean INLINE = Build.VERSION.SDK_INT >= 31;
+
+  /* Puts the rows in. On Android 12+ the finished list is handed over in one piece, which the launcher swaps
+     without reloading or moving the list; older phones read rows from WatchService. */
+  static void rows(Context c, boolean net) {
+    AppWidgetManager m = AppWidgetManager.getInstance(c);
+    for (int id : ids(c)) {
+      if (INLINE) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.watch_widget);
+        v.setRemoteAdapter(R.id.w_list, WatchService.items(c, id, net));
+        m.partiallyUpdateAppWidget(id, v);
+      } else m.notifyAppWidgetViewDataChanged(new int[] { id }, R.id.w_list);
+    }
   }
 
   /* Where a market sits in the list (group headings count as rows). */
@@ -155,9 +166,12 @@ public class WatchWidget extends AppWidgetProvider {
       RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.watch_widget);
       v.setTextViewText(R.id.w_sub, sub);
 
-      Intent svc = new Intent(c, WatchService.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
-      svc.setData(Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME)));
-      v.setRemoteAdapter(R.id.w_list, svc);
+      if (INLINE) v.setRemoteAdapter(R.id.w_list, WatchService.items(c, id, false));
+      else {
+        Intent svc = new Intent(c, WatchService.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+        svc.setData(Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME)));
+        v.setRemoteAdapter(R.id.w_list, svc);
+      }
       v.setEmptyView(R.id.w_list, R.id.w_empty);
       v.setTextViewText(R.id.w_empty, empty ? "Your watchlist is empty.\nTap the gear to add markets." : "Loading prices…");
 

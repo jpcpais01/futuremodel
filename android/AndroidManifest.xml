@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.oazy.council" android:versionCode="25" android:versionName="3.3.9">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.oazy.council" android:versionCode="26" android:versionName="3.3.10">
   <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36" />
   <uses-permission android:name="android.permission.INTERNET" />
   <application android:label="Oazy Research" android:icon="@mipmap/ic_launcher" android:theme="@style/Oazy" android:usesCleartextTraffic="false" android:allowBackup="false" android:hardwareAccelerated="true">
@@ -14,5 +14,6 @@
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/watch_info" />
     </receiver>
     <service android:name=".WatchService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false" />
+    <provider android:name=".WatchProvider" android:authorities="com.oazy.council.watch" android:exported="true" />
   </application>
 </manifest>

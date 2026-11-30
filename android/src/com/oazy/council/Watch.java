@@ -297,6 +297,31 @@ final class Watch {
 
   private static final Map<String, Object[]> CANDLES = new HashMap<>();   // coin|range -> {fetchedAt, double[][]}
 
+  /* Only what is already in memory; never touches the network (safe on the main thread). */
+  static double[][] cachedCandles(String coin, String r) {
+    synchronized (CANDLES) { Object[] hit = CANDLES.get(coin + "|" + r); return hit == null ? null : (double[][]) hit[1]; }
+  }
+
+  private static String safe(String coin) { return coin.replace(':', '_').replaceAll("[^A-Za-z0-9_]", ""); }
+
+  /* A market's tile, saved once and handed to the home screen as a link. */
+  static android.net.Uri tileUri(Context c, String coin, int px) {
+    String name = "t_" + safe(coin) + "_" + px + "_v2.png";
+    return WatchProvider.has(c, name) ? WatchProvider.uri(name) : WatchProvider.put(c, name, tile(c, coin, px));
+  }
+
+  /* A chart picture named after what it shows, so an unchanged chart keeps the same link and is not redrawn. */
+  static android.net.Uri chartUri(Context c, String coin, String r, double[][] k, int w, int h, float d) {
+    long sig = 17;
+    if (k != null) { sig = sig * 31 + k.length; if (k.length > 0) { double[] x = k[k.length - 1]; sig = sig * 31 + (long) x[0]; sig = sig * 31 + Double.doubleToLongBits(x[4]); sig = sig * 31 + Double.doubleToLongBits(k[0][1]); } }
+    String prefix = "c_" + safe(coin) + "_" + r + "_";
+    String name = prefix + w + "x" + h + "_" + Long.toHexString(sig) + ".png";
+    if (WatchProvider.has(c, name)) return WatchProvider.uri(name);
+    android.net.Uri u = WatchProvider.put(c, name, chart(c, k, w, h, d));
+    WatchProvider.prune(c, "c_", name);
+    return u;
+  }
+
   /* Candles as {time, open, high, low, close}, read from Hyperliquid and kept for a minute or five. */
   static double[][] candles(Context c, String coin, String r) {
     String k = coin + "|" + r;

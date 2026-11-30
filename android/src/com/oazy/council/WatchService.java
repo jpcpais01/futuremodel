@@ -4,7 +4,6 @@ import android.content.Context;
 import android.appwidget.AppWidgetManager;
 import android.content.Intent;
 import android.graphics.Typeface;
-import android.graphics.drawable.Icon;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
@@ -28,7 +27,16 @@ public class WatchService extends RemoteViewsService {
 
   static final class Row { final String group, coin; Row(String g, String c) { group = g; coin = c; } }
 
+  /* The whole list, finished, for phones that take it in one piece (Android 12+). */
+  static android.widget.RemoteViews.RemoteCollectionItems items(Context c, int widgetId, boolean net) {
+    Rows r = new Rows(c, widgetId); r.onCreate(); r.net = net; r.onDataSetChanged();
+    android.widget.RemoteViews.RemoteCollectionItems.Builder b = new android.widget.RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(2);
+    for (int i = 0; i < r.getCount(); i++) b.addItem(r.getItemId(i), r.getViewAt(i));
+    return b.build();
+  }
+
   static final class Rows implements RemoteViewsFactory {
+    boolean net = true;
     private final Context c;
     private final List<Row> rows = new ArrayList<>();
     private final List<Long> ids = new ArrayList<>();
@@ -41,7 +49,7 @@ public class WatchService extends RemoteViewsService {
 
     Rows(Context c, int widgetId) { this.c = c; this.widgetId = widgetId; }
 
-    @Override public void onCreate() { tilePx = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 38, c.getResources().getDisplayMetrics()); }
+    @Override public void onCreate() { tilePx = Math.min(160, (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 38, c.getResources().getDisplayMetrics())); }
     @Override public void onDestroy() {}
 
     @Override public void onDataSetChanged() {
@@ -70,7 +78,7 @@ public class WatchService extends RemoteViewsService {
       open = Watch.openCoin(c); range = Watch.range(c); candles = null;
       boolean listed = false; for (Row r : rows) if (open.equals(r.coin)) listed = true;
       if (!listed) open = "";
-      if (!open.isEmpty()) candles = Watch.candles(c, open, range);
+      if (!open.isEmpty()) candles = net ? Watch.candles(c, open, range) : Watch.cachedCandles(open, range);
     }
 
     @Override public int getCount() { return rows.size(); }
@@ -91,7 +99,7 @@ public class WatchService extends RemoteViewsService {
       }
       RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.watch_row);
       String coin = r.coin;
-      v.setImageViewIcon(R.id.r_tile, Icon.createWithBitmap(Watch.tile(c, coin, tilePx)));   // an Icon travels with its own row; plain bitmaps got swapped between rows on some phones
+      v.setImageViewUri(R.id.r_tile, Watch.tileUri(c, coin, tilePx));   // a link, not the picture: rows stay tiny and swap in one step
       v.setTextViewText(R.id.r_sym, Watch.sym(coin));
       v.setTextViewText(R.id.r_name, Watch.name(c, coin) + (when.isEmpty() ? "" : " · " + when));
       JSONObject q = quotes.optJSONObject(coin);
@@ -141,20 +149,20 @@ public class WatchService extends RemoteViewsService {
         v.setInt(RG[k], "setBackgroundResource", on ? R.drawable.watch_chip_on : R.drawable.watch_chip);
         v.setOnClickFillInIntent(RG[k], new Intent().putExtra("coin", coin).putExtra("range", Watch.RANGES[k]));
       }
-      float dens = c.getResources().getDisplayMetrics().density, d = Math.min(dens, 1.75f);
+      float dens = c.getResources().getDisplayMetrics().density, d = Math.min(dens, 3f);
       int wDp = 0;
       try { wDp = AppWidgetManager.getInstance(c).getAppWidgetOptions(widgetId).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH); } catch (Exception ignored) {}
       if (wDp < 160) wDp = 340;
       int w = (int) ((wDp - 32) * d), h = (int) (150 * d);
       if (candles == null || candles.length == 0) {
-        v.setImageViewIcon(R.id.r_chart, Icon.createWithBitmap(Watch.chart(c, null, Math.max(w, 10), h, d)));
+        v.setImageViewUri(R.id.r_chart, Watch.chartUri(c, coin, range, null, Math.max(w, 10), h, d));
         v.setViewVisibility(R.id.r_msg, View.VISIBLE);
-        v.setTextViewText(R.id.r_msg, candles == null ? "Couldn't reach Hyperliquid. Tap ↻ to try again." : "No trading in this range yet.");
+        v.setTextViewText(R.id.r_msg, candles == null ? (net ? "Couldn't reach Hyperliquid. Tap \u21bb to try again." : "Loading chart\u2026") : "No trading in this range yet.");
         v.setTextViewText(R.id.r_info, Watch.RANGE_LABELS[java.util.Arrays.asList(Watch.RANGES).indexOf(range)]);
         return;
       }
       v.setViewVisibility(R.id.r_msg, View.GONE);
-      v.setImageViewIcon(R.id.r_chart, Icon.createWithBitmap(Watch.chart(c, candles, w, h, d)));
+      v.setImageViewUri(R.id.r_chart, Watch.chartUri(c, coin, range, candles, w, h, d));
       double first = candles[0][1], lastPx = candles[candles.length - 1][4], hi = -Double.MAX_VALUE, lo = Double.MAX_VALUE;
       // Today's change for stocks and indices is against the previous close, the same as the row.
       JSONObject oq = quotes.optJSONObject(coin);
