@@ -70,7 +70,7 @@ public class WatchService extends RemoteViewsService {
       open = Watch.openCoin(c); range = Watch.range(c); candles = null;
       boolean listed = false; for (Row r : rows) if (open.equals(r.coin)) listed = true;
       if (!listed) open = "";
-      if (!open.isEmpty()) candles = Watch.candles(open, range);
+      if (!open.isEmpty()) candles = Watch.candles(c, open, range);
     }
 
     @Override public int getCount() { return rows.size(); }

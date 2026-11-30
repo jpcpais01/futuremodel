@@ -147,7 +147,8 @@ const DEFAULT = { every: 15, groups: [{ name: 'Crypto', items: ['BTC', 'ETH', 'S
 
 let cfg = DEFAULT, NAMES = {}, Q = {}, ALL = [], DEXES = {}, kind = 'all', target = 0;
 try { if (N) cfg = JSON.parse(N.config()); } catch (e) {}
-try { const c = N ? JSON.parse(N.cache()) : {}; for (const [k, v] of Object.entries(c.q || {})) Q[k] = { p: v.p, o: v.o }; } catch (e) {}
+const BASE = {};   // today's base from the widget: the last market open for stocks and indices
+try { const c = N ? JSON.parse(N.cache()) : {}; for (const [k, v] of Object.entries(c.q || {})) { Q[k] = { p: v.p, o: v.o }; if (v.b) BASE[k] = v.b; } } catch (e) {}
 if (!Array.isArray(cfg.groups)) cfg.groups = [];
 
 const dex = (c) => (c.includes(':') ? c.split(':')[0] : '');
@@ -354,7 +355,7 @@ async function load() {
       const [m, ctx] = r.value;
       m.universe.forEach((u, j) => {
         const x = ctx[j] || {};
-        Q[u.name] = { p: x.markPx, o: x.prevDayPx };
+        Q[u.name] = { p: x.markPx, o: BASE[u.name] || x.prevDayPx };
         if (u.isDelisted || !x.markPx) return;
         all.push({ c: u.name, s: sym(u.name), d: names[i], v: +x.dayNtlVlm || 0 });
       });

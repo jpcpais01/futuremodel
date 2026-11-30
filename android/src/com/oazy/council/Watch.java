@@ -111,7 +111,15 @@ final class Watch {
           JSONObject u = uni.getJSONObject(i), x = ctx.getJSONObject(i);
           String name = u.optString("name");
           if (!want.contains(name)) continue;
-          q.put(name, new JSONObject().put("p", x.optString("markPx", "")).put("o", x.optString("prevDayPx", "")).put("x", u.optBoolean("isDelisted", false)));
+          JSONObject prev = q.optJSONObject(name);
+          JSONObject e = new JSONObject().put("p", x.optString("markPx", "")).put("o", x.optString("prevDayPx", "")).put("x", u.optBoolean("isDelisted", false));
+          long open = sessionOpen(c, name, System.currentTimeMillis());
+          if (open > 0) {
+            // Same session as last time: reuse its opening price instead of asking again.
+            String base = prev != null && prev.optLong("s") == open ? prev.optString("b", null) : openPrice(name, open);
+            if (base != null) e.put("o", base).put("b", base).put("s", open);
+          }
+          q.put(name, e);
         }
         any = true;
       } catch (Exception e) { ok = false; }
@@ -138,6 +146,48 @@ final class Watch {
         return b.toString("UTF-8");
       }
     } finally { h.disconnect(); }
+  }
+
+
+  // ---------------------------------------------------------------- trading sessions
+
+  /* US exchange holidays (NYSE), when there is no session to measure "today" from. */
+  private static final Set<String> US_HOLIDAYS = new java.util.HashSet<>(java.util.Arrays.asList(
+    "2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25",
+    "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24",
+    "2028-01-17", "2028-02-21", "2028-04-14", "2028-05-29", "2028-06-19", "2028-07-04", "2028-09-04", "2028-11-23", "2028-12-25"));
+
+  /* Stocks, ETFs and indices count "today" from their exchange's last open; crypto, commodities and FX trade
+     around the clock and keep Hyperliquid's 24-hour change. Returns 0 for those. */
+  static long sessionOpen(Context c, String coin, long now) {
+    if (dex(coin).isEmpty()) return 0;
+    JSONObject m = meta(c, coin);
+    String kind = m.optString("k", "s");
+    if (!kind.equals("s") && !kind.equals("i")) return 0;
+    String tz = m.optString("tz", "America/New_York"), at = m.optString("open", "09:30");
+    boolean us = tz.equals("America/New_York");
+    int hh = Integer.parseInt(at.substring(0, 2)), mm = Integer.parseInt(at.substring(3, 5));
+    Calendar k = Calendar.getInstance(java.util.TimeZone.getTimeZone(tz));
+    k.setTimeInMillis(now);
+    for (int back = 0; back < 12; back++) {
+      Calendar d = (Calendar) k.clone();
+      d.add(Calendar.DAY_OF_MONTH, -back);
+      d.set(Calendar.HOUR_OF_DAY, hh); d.set(Calendar.MINUTE, mm); d.set(Calendar.SECOND, 0); d.set(Calendar.MILLISECOND, 0);
+      int dow = d.get(Calendar.DAY_OF_WEEK);
+      if (dow == Calendar.SATURDAY || dow == Calendar.SUNDAY) continue;
+      String day = String.format(Locale.ROOT, "%04d-%02d-%02d", d.get(Calendar.YEAR), d.get(Calendar.MONTH) + 1, d.get(Calendar.DAY_OF_MONTH));
+      if (us && US_HOLIDAYS.contains(day)) continue;
+      if (d.getTimeInMillis() <= now) return d.getTimeInMillis();
+    }
+    return 0;
+  }
+
+  /* The price at a session's open: the first 1-minute candle from that moment. */
+  static String openPrice(String coin, long open) {
+    try {
+      JSONArray a = new JSONArray(post("{\"type\":\"candleSnapshot\",\"req\":{\"coin\":" + JSONObject.quote(coin) + ",\"interval\":\"1m\",\"startTime\":" + open + ",\"endTime\":" + (open + 30 * 60_000L) + "}}"));
+      return a.length() == 0 ? null : a.getJSONObject(0).getString("o");
+    } catch (Exception e) { return null; }
   }
 
   // ---------------------------------------------------------------- names
@@ -202,8 +252,9 @@ final class Watch {
     return k.getTimeInMillis();
   }
   /* Where a range starts, and the candle size that gives it a readable number of candles. */
-  static long rangeStart(String r) {
+  static long rangeStart(Context c, String coin, String r) {
     long now = System.currentTimeMillis();
+    if ("1D".equals(r)) { long o = sessionOpen(c, coin, now); if (o > 0) return o; }
     switch (r) {
       case "1W": return now - 7L * 86_400_000L;
       case "1M": return now - 30L * 86_400_000L;
@@ -212,7 +263,8 @@ final class Watch {
       default: return startOfToday();
     }
   }
-  static String interval(String r) {
+  static String interval(Context c, String coin, String r) {
+    if ("1D".equals(r)) { long o = rangeStart(c, coin, r), span = System.currentTimeMillis() - o; return span < 3 * 3_600_000L ? "5m" : span < 30 * 3_600_000L ? "15m" : "30m"; }
     switch (r) {
       case "1W": return "1h";
       case "1M": return "4h";
@@ -224,7 +276,7 @@ final class Watch {
   private static final Map<String, Object[]> CANDLES = new HashMap<>();   // coin|range -> {fetchedAt, double[][]}
 
   /* Candles as {time, open, high, low, close}, read from Hyperliquid and kept for a minute or five. */
-  static double[][] candles(String coin, String r) {
+  static double[][] candles(Context c, String coin, String r) {
     String k = coin + "|" + r;
     long ttl = "1D".equals(r) ? 60_000L : 300_000L;
     synchronized (CANDLES) {
@@ -233,7 +285,7 @@ final class Watch {
     }
     try {
       long now = System.currentTimeMillis();
-      String body = post("{\"type\":\"candleSnapshot\",\"req\":{\"coin\":" + JSONObject.quote(coin) + ",\"interval\":\"" + interval(r) + "\",\"startTime\":" + rangeStart(r) + ",\"endTime\":" + now + "}}");
+      String body = post("{\"type\":\"candleSnapshot\",\"req\":{\"coin\":" + JSONObject.quote(coin) + ",\"interval\":\"" + interval(c, coin, r) + "\",\"startTime\":" + rangeStart(c, coin, r) + ",\"endTime\":" + now + "}}");
       JSONArray a = new JSONArray(body);
       double[][] out = new double[a.length()][];
       for (int i = 0; i < a.length(); i++) {
