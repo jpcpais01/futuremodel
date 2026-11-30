@@ -1,0 +1,17 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/r_root" android:layout_width="match_parent" android:layout_height="64dp" android:background="@drawable/watch_row_bg">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="16dp" android:paddingEnd="16dp">
+    <ImageView android:id="@+id/r_tile" android:layout_width="38dp" android:layout_height="38dp" android:importantForAccessibility="no"/>
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:orientation="vertical">
+      <TextView android:id="@+id/r_sym" android:layout_width="wrap_content" android:layout_height="wrap_content" style="@style/W.Sym"/>
+      <TextView android:id="@+id/r_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" style="@style/W.Name"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:orientation="vertical" android:gravity="end">
+      <TextView android:id="@+id/r_px" android:layout_width="wrap_content" android:layout_height="wrap_content" style="@style/W.Px"/>
+      <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/r_chg" android:layout_width="wrap_content" android:layout_height="wrap_content" style="@style/W.Chg"/>
+        <TextView android:id="@+id/r_pct" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:paddingStart="6dp" android:paddingEnd="6dp" android:paddingTop="1dp" android:paddingBottom="1dp" android:background="@drawable/watch_pill_flat" style="@style/W.Pct"/>
+      </LinearLayout>
+    </LinearLayout>
+  </LinearLayout>
+  <FrameLayout android:id="@+id/r_line" android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="bottom" android:layout_marginStart="66dp" android:layout_marginEnd="16dp" android:background="#0EFFFFFF"/>
+</FrameLayout>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="W.Title"><item name="android:textSize">17sp</item><item name="android:textColor">#F4F5F8</item><item name="android:letterSpacing">0.01</item><item name="android:fontFamily">@font/outfit_bold</item></style>
+  <style name="W.Sub"><item name="android:textSize">11.5sp</item><item name="android:textColor">#8A8FA3</item><item name="android:fontFamily">@font/inter_medium</item><item name="android:fontFeatureSettings">tnum</item></style>
+  <style name="W.Kick"><item name="android:textSize">10.5sp</item><item name="android:textColor">#8C909F</item><item name="android:letterSpacing">0.2</item><item name="android:fontFamily">@font/inter_semibold</item></style>
+  <style name="W.Sym"><item name="android:textSize">15sp</item><item name="android:textColor">#F4F5F8</item><item name="android:maxLines">1</item><item name="android:fontFamily">@font/inter_semibold</item></style>
+  <style name="W.Name"><item name="android:textSize">12sp</item><item name="android:textColor">#7C8195</item><item name="android:maxLines">1</item><item name="android:ellipsize">end</item><item name="android:fontFamily">@font/inter_medium</item><item name="android:fontFeatureSettings">tnum</item></style>
+  <style name="W.Px"><item name="android:textSize">15sp</item><item name="android:textColor">#F4F5F8</item><item name="android:maxLines">1</item><item name="android:fontFamily">@font/inter_semibold</item><item name="android:fontFeatureSettings">tnum</item></style>
+  <style name="W.Chg"><item name="android:textSize">12sp</item><item name="android:textColor">#A9ADBD</item><item name="android:maxLines">1</item><item name="android:fontFamily">@font/inter_medium</item><item name="android:fontFeatureSettings">tnum</item></style>
+  <style name="W.Pct"><item name="android:textSize">12sp</item><item name="android:textColor">#A9ADBD</item><item name="android:maxLines">1</item><item name="android:fontFamily">@font/inter_semibold</item><item name="android:fontFeatureSettings">tnum</item></style>
+</resources>

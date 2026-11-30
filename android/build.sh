@@ -11,6 +11,7 @@ KS=${OC_KEYSTORE:-$HOME/.oazy-council.keystore}
 PASS=${OC_KEYPASS:-oazycouncil}
 OUT=build; rm -rf $OUT; mkdir -p $OUT/assets/www $OUT/classes $OUT/compiled
 cp -r ../app/. $OUT/assets/www/
+mkdir -p $OUT/assets/www/watch && cp -r watch/. $OUT/assets/www/watch/
 "$BT/aapt2" compile --dir res -o $OUT/compiled/res.zip
 "$BT/aapt2" link -o $OUT/base.apk -I "$PLAT" --manifest AndroidManifest.xml -A $OUT/assets $OUT/compiled/res.zip --auto-add-overlay --java $OUT/gen
 javac -source 11 -target 11 -nowarn -classpath "$PLAT" -d $OUT/classes src/com/oazy/council/*.java $(find $OUT/gen -name '*.java')
