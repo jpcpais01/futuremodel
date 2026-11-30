@@ -113,11 +113,12 @@ final class Watch {
           if (!want.contains(name)) continue;
           JSONObject prev = q.optJSONObject(name);
           JSONObject e = new JSONObject().put("p", x.optString("markPx", "")).put("o", x.optString("prevDayPx", "")).put("x", u.optBoolean("isDelisted", false));
-          long open = sessionOpen(c, name, System.currentTimeMillis());
-          if (open > 0) {
-            // Same session as last time: reuse its opening price instead of asking again.
-            String base = prev != null && prev.optLong("s") == open ? prev.optString("b", null) : openPrice(name, open);
-            if (base != null) e.put("o", base).put("b", base).put("s", open);
+          long close = lastClose(c, name, System.currentTimeMillis());
+          if (close > 0) {
+            // The day's change is measured from the previous session's close, like a broker shows it.
+            // Same close as last time: reuse its price instead of asking again.
+            String base = prev != null && prev.optLong("s") == close ? prev.optString("b", null) : closePrice(name, close);
+            if (base != null) e.put("o", base).put("b", base).put("s", close);
           }
           q.put(name, e);
         }
@@ -157,6 +158,10 @@ final class Watch {
     "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24",
     "2028-01-17", "2028-02-21", "2028-04-14", "2028-05-29", "2028-06-19", "2028-07-04", "2028-09-04", "2028-11-23", "2028-12-25"));
 
+  /* Half days, when New York closes at 13:00. */
+  private static final Set<String> US_EARLY = new java.util.HashSet<>(java.util.Arrays.asList(
+    "2026-11-27", "2026-12-24", "2027-11-26", "2028-07-03", "2028-11-24"));
+
   /* Stocks, ETFs and indices count "today" from their exchange's last open; crypto, commodities and FX trade
      around the clock and keep Hyperliquid's 24-hour change. Returns 0 for those. */
   static long sessionOpen(Context c, String coin, long now) {
@@ -182,11 +187,28 @@ final class Watch {
     return 0;
   }
 
-  /* The price at a session's open: the first 1-minute candle from that moment. */
-  static String openPrice(String coin, long open) {
+  /* The close of the session before the current one (the latest open). Closes: New York 16:00, Tokyo/Seoul/India 15:30. */
+  static long lastClose(Context c, String coin, long now) {
+    long open = sessionOpen(c, coin, now);
+    if (open == 0) return 0;
+    long before = sessionOpen(c, coin, open - 1);
+    if (before == 0) return 0;
+    JSONObject m = meta(c, coin);
+    String tz = m.optString("tz", "America/New_York"), at = m.optString("close", tz.equals("America/New_York") ? "16:00" : "15:30");
+    Calendar k = Calendar.getInstance(java.util.TimeZone.getTimeZone(tz));
+    k.setTimeInMillis(before);
+    String day = String.format(Locale.ROOT, "%04d-%02d-%02d", k.get(Calendar.YEAR), k.get(Calendar.MONTH) + 1, k.get(Calendar.DAY_OF_MONTH));
+    if (tz.equals("America/New_York") && US_EARLY.contains(day)) at = "13:00";
+    k.set(Calendar.HOUR_OF_DAY, Integer.parseInt(at.substring(0, 2))); k.set(Calendar.MINUTE, Integer.parseInt(at.substring(3, 5)));
+    return k.getTimeInMillis();
+  }
+
+  /* The price at a close: the close of the last 1-minute candle before that moment. */
+  static String closePrice(String coin, long close) {
     try {
-      JSONArray a = new JSONArray(post("{\"type\":\"candleSnapshot\",\"req\":{\"coin\":" + JSONObject.quote(coin) + ",\"interval\":\"1m\",\"startTime\":" + open + ",\"endTime\":" + (open + 30 * 60_000L) + "}}"));
-      return a.length() == 0 ? null : a.getJSONObject(0).getString("o");
+      JSONArray a = new JSONArray(post("{\"type\":\"candleSnapshot\",\"req\":{\"coin\":" + JSONObject.quote(coin) + ",\"interval\":\"1m\",\"startTime\":" + (close - 30 * 60_000L) + ",\"endTime\":" + (close - 1) + "}}"));
+      for (int i = a.length() - 1; i >= 0; i--) { JSONObject x = a.getJSONObject(i); if (x.getLong("t") < close) return x.getString("c"); }
+      return null;
     } catch (Exception e) { return null; }
   }
 

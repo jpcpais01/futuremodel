@@ -156,6 +156,9 @@ public class WatchService extends RemoteViewsService {
       v.setViewVisibility(R.id.r_msg, View.GONE);
       v.setImageViewIcon(R.id.r_chart, Icon.createWithBitmap(Watch.chart(c, candles, w, h, d)));
       double first = candles[0][1], lastPx = candles[candles.length - 1][4], hi = -Double.MAX_VALUE, lo = Double.MAX_VALUE;
+      // Today's change for stocks and indices is against the previous close, the same as the row.
+      JSONObject oq = quotes.optJSONObject(coin);
+      if ("1D".equals(range) && oq != null && oq.has("b")) { double b = parse(oq.optString("b")); if (b > 0) first = b; }
       for (double[] x : candles) { hi = Math.max(hi, x[2]); lo = Math.min(lo, x[3]); }
       double pct = first > 0 ? (lastPx - first) / first * 100 : 0;
       String label = Watch.RANGE_LABELS[java.util.Arrays.asList(Watch.RANGES).indexOf(range)];
