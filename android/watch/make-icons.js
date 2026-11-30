@@ -5,11 +5,11 @@ const OUT = require('path').join(__dirname, 'icons') + '/';
 const font = (w) => 'data:font/woff2;base64,' + fs.readFileSync(require('path').join(__dirname, '../../app/fonts/Outfit-' + w + '.woff2')).toString('base64');
 // One family: dark glass tile, a soft glow of the market's accent, one thin-line mark in that accent.
 const tile = (id, accent, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c1f2d"/><stop offset="1" stop-color="#0b0c13"/></linearGradient>
-<radialGradient id="g" cx=".2" cy=".05" r=".95"><stop offset="0" stop-color="${accent}" stop-opacity=".38"/><stop offset=".6" stop-color="${accent}" stop-opacity="0"/></radialGradient>
+<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2e40"/><stop offset="1" stop-color="#141621"/></linearGradient>
+<radialGradient id="g" cx=".2" cy=".05" r=".95"><stop offset="0" stop-color="${accent}" stop-opacity=".5"/><stop offset=".6" stop-color="${accent}" stop-opacity="0"/></radialGradient>
 <linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="${accent}"/></linearGradient></defs>
-<rect width="256" height="256" fill="url(#b)"/><rect width="256" height="256" fill="url(#g)"/>
-<g fill="none" stroke="url(#a)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`;
+<rect width="256" height="256" fill="url(#b)"/><rect width="256" height="256" fill="url(#g)"/><rect x="2" y="2" width="252" height="252" rx="70" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="4"/>
+<g fill="none" stroke="url(#a)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(128 128) scale(1.32) translate(-128 -128)">${body}</g></svg>`;
 const num = (t, accent) => `<text x="128" y="150" text-anchor="middle" style="font-family:O5;font-size:76px;letter-spacing:-1px" fill="url(#a)" stroke="none">${t}</text>
   <path d="M92 182h72" stroke="${accent}" stroke-opacity=".9"/>`;
 const icons = {
