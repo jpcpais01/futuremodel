@@ -24,12 +24,13 @@ public class WatchWidget extends AppWidgetProvider {
   static final String REFRESH = "com.oazy.council.watch.REFRESH";
   static final String TICK = "com.oazy.council.watch.TICK";
   static final String ROW = "com.oazy.council.watch.ROW";
-  private static volatile boolean busy;
+  private static volatile long busySince;
 
   @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
-    draw(c, false);
+    draw(c);
     schedule(c);
-    if (stale(c)) fetch(c, null);
+    // Read prices through our own broadcast, which keeps the app alive until the read finishes.
+    if (stale(c)) c.sendBroadcast(new Intent(c, WatchWidget.class).setAction(REFRESH));
   }
 
   @Override public void onEnabled(Context c) { schedule(c); }
@@ -63,13 +64,12 @@ public class WatchWidget extends AppWidgetProvider {
 
   static void fetch(Context c, PendingResult pr) {
     final Context app = c.getApplicationContext();
-    if (busy) { if (pr != null) pr.finish(); return; }
-    busy = true;
-    draw(app, true);
+    if (System.currentTimeMillis() - busySince < 45_000L) { if (pr != null) pr.finish(); return; }
+    busySince = System.currentTimeMillis();
     new Thread(() -> {
       try { Watch.refresh(app); } finally {
-        busy = false;
-        draw(app, false);
+        busySince = 0;
+        draw(app);
         AppWidgetManager.getInstance(app).notifyAppWidgetViewDataChanged(ids(app), R.id.w_list);
         if (pr != null) pr.finish();
       }
@@ -81,7 +81,7 @@ public class WatchWidget extends AppWidgetProvider {
   /* Re-reads the list and redraws every widget; called after the settings are saved. */
   static void changed(Context c) {
     schedule(c);
-    draw(c, false);
+    draw(c);
     AppWidgetManager.getInstance(c).notifyAppWidgetViewDataChanged(ids(c), R.id.w_list);
     fetch(c, null);
   }
@@ -99,7 +99,7 @@ public class WatchWidget extends AppWidgetProvider {
     return PendingIntent.getBroadcast(c, 2, new Intent(c, WatchWidget.class).setAction(TICK), flags());
   }
 
-  static void draw(Context c, boolean loading) {
+  static void draw(Context c) {
     AppWidgetManager m = AppWidgetManager.getInstance(c);
     int[] ids = ids(c);
     if (ids.length == 0) return;
@@ -107,16 +107,13 @@ public class WatchWidget extends AppWidgetProvider {
     long t = cache.optLong("t", 0);
     String when = t == 0 ? "" : DateFormat.getTimeFormat(c).format(new Date(t));
     String sub;
-    if (loading) sub = "Updating…";
-    else if (t == 0) sub = "offline".equals(cache.optString("err")) ? "No connection" : "Hyperliquid";
+    if (t == 0) sub = "offline".equals(cache.optString("err")) ? "No connection" : "Hyperliquid";
     else sub = "Updated " + when + ("offline".equals(cache.optString("err")) ? " · offline" : "");
     boolean empty = Watch.coins(Watch.config(c)).isEmpty();
 
     for (int id : ids) {
       RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.watch_widget);
       v.setTextViewText(R.id.w_sub, sub);
-      v.setViewVisibility(R.id.w_refresh, loading ? View.GONE : View.VISIBLE);
-      v.setViewVisibility(R.id.w_spin, loading ? View.VISIBLE : View.GONE);
 
       Intent svc = new Intent(c, WatchService.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
       svc.setData(Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME)));

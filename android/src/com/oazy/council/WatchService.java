@@ -4,6 +4,7 @@ import android.content.Context;
 import android.appwidget.AppWidgetManager;
 import android.content.Intent;
 import android.graphics.Typeface;
+import android.graphics.drawable.Icon;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
@@ -81,7 +82,7 @@ public class WatchService extends RemoteViewsService {
       }
       RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.watch_row);
       String coin = r.coin;
-      v.setImageViewBitmap(R.id.r_tile, Watch.tile(c, coin, tilePx));
+      v.setImageViewIcon(R.id.r_tile, Icon.createWithBitmap(Watch.tile(c, coin, tilePx)));   // an Icon travels with its own row; plain bitmaps got swapped between rows on some phones
       v.setTextViewText(R.id.r_sym, Watch.sym(coin));
       v.setTextViewText(R.id.r_name, Watch.name(c, coin) + (when.isEmpty() ? "" : " · " + when));
       JSONObject q = quotes.optJSONObject(coin);
@@ -137,14 +138,14 @@ public class WatchService extends RemoteViewsService {
       if (wDp < 160) wDp = 340;
       int w = (int) ((wDp - 34) * d), h = (int) (148 * d);
       if (candles == null || candles.length == 0) {
-        v.setImageViewBitmap(R.id.r_chart, Watch.chart(c, null, Math.max(w, 10), h, d));
+        v.setImageViewIcon(R.id.r_chart, Icon.createWithBitmap(Watch.chart(c, null, Math.max(w, 10), h, d)));
         v.setViewVisibility(R.id.r_msg, View.VISIBLE);
         v.setTextViewText(R.id.r_msg, candles == null ? "Couldn't reach Hyperliquid. Tap ↻ to try again." : "No trading in this range yet.");
         v.setTextViewText(R.id.r_info, Watch.RANGE_LABELS[java.util.Arrays.asList(Watch.RANGES).indexOf(range)]);
         return;
       }
       v.setViewVisibility(R.id.r_msg, View.GONE);
-      v.setImageViewBitmap(R.id.r_chart, Watch.chart(c, candles, w, h, d));
+      v.setImageViewIcon(R.id.r_chart, Icon.createWithBitmap(Watch.chart(c, candles, w, h, d)));
       double first = candles[0][1], lastPx = candles[candles.length - 1][4], hi = -Double.MAX_VALUE, lo = Double.MAX_VALUE;
       for (double[] x : candles) { hi = Math.max(hi, x[2]); lo = Math.min(lo, x[3]); }
       double pct = first > 0 ? (lastPx - first) / first * 100 : 0;

@@ -9,7 +9,6 @@
       </LinearLayout>
       <FrameLayout android:layout_width="40dp" android:layout_height="40dp">
         <ImageView android:id="@+id/w_refresh" android:layout_width="40dp" android:layout_height="40dp" android:padding="10dp" android:src="@drawable/ic_watch_refresh" android:background="@drawable/watch_btn" android:contentDescription="Refresh"/>
-        <ProgressBar android:id="@+id/w_spin" android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center" android:indeterminate="true" android:indeterminateTint="#FFD76A" android:visibility="gone"/>
       </FrameLayout>
       <ImageView android:id="@+id/w_settings" android:layout_width="40dp" android:layout_height="40dp" android:layout_marginStart="6dp" android:padding="10dp" android:src="@drawable/ic_watch_gear" android:background="@drawable/watch_btn" android:contentDescription="Settings"/>
     </LinearLayout>
