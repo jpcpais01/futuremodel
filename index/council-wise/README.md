@@ -4,37 +4,37 @@
 
 A paper portfolio held by a council of Claude agents. Each decision enters when it is applied (at that moment's prices, or at a chosen 09:30 New York open), and holdings drift with prices until the next meeting. Marked on free daily closes, after 0.1% per trade, against SPY and QQQ bought at the same moment.
 
-Updated 2026-12-04 11:10 UTC.
+Updated 2026-12-04 21:41 UTC.
 
 ![Wise against SPY and QQQ](chart.svg)
 
 | Value | Return | vs S&P 500 | vs Nasdaq-100 | Max drawdown | Since |
 |---:|---:|---:|---:|---:|---|
-| $93,887 | -6.11% | -2.68% | -4.51% | -8.39% | 2026-11-05 |
+| $93,366 | -6.63% | -1.75% | -2.43% | -8.39% | 2026-11-05 |
 
 > This is a balanced first portfolio for a hiking-Fed regime with two dated hinges, CPI on Nov 10 and NVDA on Nov 17. The AI exposure is capped at 14% and anchored by self-funding MSFT. Breadth comes from RSP and from names whose earnings have cleared (UBER, JPM, PFE). A trimmed SHY sleeve serves as dry powder for redeployment after the NVDA print.
 
 | Holding | Weight now | At entry | Since entry |
 |---|---:|---:|---:|
-| SHY iShares 1-3 Year Treasury Bond ETF | 15.9% | 15.0% | -0.42% |
-| RSP Invesco S&P 500 Equal Weight ETF | 10.4% | 10.0% | -1.85% |
-| MSFT Microsoft | 7.2% | 8.0% | -15.66% |
-| UBER Uber | 6.9% | 7.0% | -7.67% |
-| JPM JPMorgan Chase | 6.7% | 7.0% | -10.52% |
-| V Visa | 5.2% | 5.0% | -2.19% |
-| AMZN Amazon | 5.1% | 5.0% | -4.66% |
-| CRM Salesforce | 4.3% | 5.0% | -20.16% |
-| CB Chubb | 4.2% | 4.0% | -1.32% |
-| TTE TotalEnergies | 4.1% | 4.0% | -3.79% |
-| ABBV AbbVie | 4.1% | 4.0% | -4.40% |
-| TJX TJX Companies | 4.0% | 4.0% | -5.57% |
-| NVDA NVIDIA | 3.3% | 4.0% | -23.08% |
-| NVO Novo Nordisk | 3.2% | 3.0% | +1.02% |
-| LLY Eli Lilly | 3.1% | 3.0% | -2.88% |
-| PFE Pfizer | 3.0% | 3.0% | -7.58% |
-| GOOG Alphabet | 2.1% | 2.0% | -1.39% |
-| MCK McKesson | 2.1% | 2.0% | -2.77% |
-| Cash | 5.2% | | |
+| SHY iShares 1-3 Year Treasury Bond ETF | 16.0% | 15.0% | -0.25% |
+| RSP Invesco S&P 500 Equal Weight ETF | 10.5% | 10.0% | -1.92% |
+| MSFT Microsoft | 7.0% | 8.0% | -18.75% |
+| UBER Uber | 6.8% | 7.0% | -8.77% |
+| JPM JPMorgan Chase | 6.6% | 7.0% | -11.37% |
+| V Visa | 5.3% | 5.0% | -2.05% |
+| AMZN Amazon | 5.0% | 5.0% | -6.23% |
+| CB Chubb | 4.3% | 4.0% | -0.42% |
+| CRM Salesforce | 4.2% | 5.0% | -21.32% |
+| ABBV AbbVie | 4.2% | 4.0% | -3.08% |
+| TTE TotalEnergies | 4.1% | 4.0% | -3.81% |
+| TJX TJX Companies | 4.1% | 4.0% | -4.68% |
+| NVO Novo Nordisk | 3.2% | 3.0% | +0.17% |
+| LLY Eli Lilly | 3.2% | 3.0% | -0.57% |
+| NVDA NVIDIA | 3.0% | 4.0% | -29.09% |
+| PFE Pfizer | 3.0% | 3.0% | -5.82% |
+| MCK McKesson | 2.1% | 2.0% | -1.02% |
+| GOOG Alphabet | 2.1% | 2.0% | -3.45% |
+| Cash | 5.3% | | |
 
 The [ledger](ledger.jsonl) hashes each entry with the one before it, so nothing can be changed after the fact. Meetings are in [sessions](sessions).
 
