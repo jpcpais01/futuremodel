@@ -1,0 +1,21 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/watch_bg">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="16dp" android:paddingEnd="10dp">
+      <LinearLayout android:id="@+id/w_brand" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical">
+          <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Watchlist" style="@style/W.Title"/>
+          <TextView android:id="@+id/w_sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Hyperliquid" style="@style/W.Sub"/>
+        </LinearLayout>
+      </LinearLayout>
+      <FrameLayout android:layout_width="30dp" android:layout_height="30dp">
+        <ImageView android:id="@+id/w_refresh" android:layout_width="30dp" android:layout_height="30dp" android:padding="7dp" android:src="@drawable/ic_watch_refresh" android:background="@drawable/watch_btn" android:contentDescription="Refresh"/>
+      </FrameLayout>
+      <ImageView android:id="@+id/w_settings" android:layout_width="30dp" android:layout_height="30dp" android:layout_marginStart="6dp" android:padding="7dp" android:src="@drawable/ic_watch_gear" android:background="@drawable/watch_btn" android:contentDescription="Settings"/>
+    </LinearLayout>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:background="#12FFFFFF"/>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+      <ListView android:id="@+id/w_list" android:layout_width="match_parent" android:layout_height="match_parent" android:divider="@null" android:dividerHeight="0dp" android:scrollbars="none" android:paddingBottom="8dp" android:clipToPadding="false" android:listSelector="@android:color/transparent" android:fadingEdgeLength="18dp" android:requiresFadingEdge="vertical"/>
+      <TextView android:id="@+id/w_empty" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:padding="24dp" android:text="Loading prices…" style="@style/W.Name"/>
+    </FrameLayout>
+  </LinearLayout>
+</FrameLayout>

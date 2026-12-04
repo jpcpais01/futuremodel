@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="watch_label">Oazy Watchlist</string>
+  <string name="watch_desc">Live Hyperliquid prices: crypto, stocks and indices.</string>
+</resources>
