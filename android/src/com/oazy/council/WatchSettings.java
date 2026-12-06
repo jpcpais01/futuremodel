@@ -25,6 +25,7 @@ import java.util.Map;
 /* The watchlist editor, opened by the widget's gear (and when a widget is first placed on older phones).
    It is a page in the app's own style; it reads Hyperliquid directly and hands the finished list back here. */
 public class WatchSettings extends Activity {
+  static final String HOST = "app.oazy.local";
   private WebView web;
   private int widgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
 
@@ -45,13 +46,13 @@ public class WatchSettings extends Activity {
     web.setWebViewClient(new WebViewClient() {
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
         Uri u = r.getUrl();
-        if (MainActivity.ORIGIN_HOST.equals(u.getHost())) return false;
+        if (HOST.equals(u.getHost())) return false;
         if ("https".equals(u.getScheme())) { try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) {} }
         return true;
       }
       @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
         Uri u = r.getUrl();
-        return MainActivity.ORIGIN_HOST.equals(u.getHost()) ? asset(u.getPath()) : null;
+        return HOST.equals(u.getHost()) ? asset(u.getPath()) : null;
       }
     });
     web.addJavascriptInterface(new Bridge(), "Watch");
@@ -69,7 +70,7 @@ public class WatchSettings extends Activity {
     });
     setContentView(root);
     if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
-    web.loadUrl("https://" + MainActivity.ORIGIN_HOST + "/watch/index.html");
+    web.loadUrl("https://" + HOST + "/watch/index.html");
   }
 
   private WebResourceResponse asset(String path) {
@@ -100,6 +101,10 @@ public class WatchSettings extends Activity {
   final class Bridge {
     @JavascriptInterface public String config() { return Watch.config(WatchSettings.this).toString(); }
     @JavascriptInterface public String cache() { return Watch.cache(WatchSettings.this).toString(); }
+    /* The app's and the widget's names, as the phone shows them in its widget list. */
+    @JavascriptInterface public String names() {
+      return getApplicationInfo().loadLabel(getPackageManager()) + "|" + getString(R.string.watch_label);
+    }
     @JavascriptInterface public boolean placed() { return WatchWidget.ids(WatchSettings.this).length > 0; }
     @JavascriptInterface public boolean save(String json) {
       boolean ok = Watch.saveConfig(WatchSettings.this, json);

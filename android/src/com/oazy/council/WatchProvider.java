@@ -16,7 +16,8 @@ import java.io.FileOutputStream;
    a short link instead of the image itself, so the launcher can swap the whole list in one step, without
    reloading rows one by one (which made the list flicker and jump). Read-only; only files this app drew. */
 public class WatchProvider extends ContentProvider {
-  static final String AUTHORITY = "com.oazy.council.watch";
+  /* "<app id>.watch", so the full app and the standalone widget app can both be installed. */
+  static String authority(Context c) { return c.getPackageName() + ".watch"; }
 
   static File dir(Context c) { File d = new File(c.getCacheDir(), "watch"); d.mkdirs(); return d; }
 
@@ -28,10 +29,10 @@ public class WatchProvider extends ContentProvider {
       try (FileOutputStream o = new FileOutputStream(tmp)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } catch (Exception ignored) {}
       tmp.renameTo(f);
     }
-    return Uri.parse("content://" + AUTHORITY + "/" + name);
+    return uri(c, name);
   }
   static boolean has(Context c, String name) { return new File(dir(c), name).exists(); }
-  static Uri uri(String name) { return Uri.parse("content://" + AUTHORITY + "/" + name); }
+  static Uri uri(Context c, String name) { return Uri.parse("content://" + authority(c) + "/" + name); }
 
   /* Old charts are dropped a few minutes after they are replaced. */
   static void prune(Context c, String prefix, String keep) {

@@ -145,7 +145,7 @@ final class Watch {
     try {
       h.setConnectTimeout(12000); h.setReadTimeout(20000); h.setDoOutput(true);
       h.setRequestMethod("POST"); h.setRequestProperty("Content-Type", "application/json");
-      h.setRequestProperty("User-Agent", "OazyResearch/3 (Android widget)");
+      h.setRequestProperty("User-Agent", "Watchlist/1 (Android widget)");
       try (OutputStream o = h.getOutputStream()) { o.write(json.getBytes(StandardCharsets.UTF_8)); }
       if (h.getResponseCode() != 200) throw new Exception("HTTP " + h.getResponseCode());
       try (InputStream in = h.getInputStream()) {
@@ -335,7 +335,7 @@ final class Watch {
   /* A market's tile, saved once and handed to the home screen as a link. */
   static android.net.Uri tileUri(Context c, String coin, int px) {
     String name = "t_" + safe(coin) + "_" + px + "_v2.png";
-    return WatchProvider.has(c, name) ? WatchProvider.uri(name) : WatchProvider.put(c, name, tile(c, coin, px));
+    return WatchProvider.has(c, name) ? WatchProvider.uri(c, name) : WatchProvider.put(c, name, tile(c, coin, px));
   }
 
   /* A chart picture named after what it shows, so an unchanged chart keeps the same link and is not redrawn. */
@@ -344,7 +344,7 @@ final class Watch {
     if (k != null) { sig = sig * 31 + k.length; if (k.length > 0) { double[] x = k[k.length - 1]; sig = sig * 31 + (long) x[0]; sig = sig * 31 + Double.doubleToLongBits(x[4]); sig = sig * 31 + Double.doubleToLongBits(k[0][1]); } }
     String prefix = "c_" + safe(coin) + "_" + r + "_";
     String name = prefix + w + "x" + h + "_" + Long.toHexString(sig) + ".png";
-    if (WatchProvider.has(c, name)) return WatchProvider.uri(name);
+    if (WatchProvider.has(c, name)) return WatchProvider.uri(c, name);
     android.net.Uri u = WatchProvider.put(c, name, chart(c, k, w, h, d));
     WatchProvider.prune(c, "c_", name);
     return u;

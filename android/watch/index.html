@@ -133,6 +133,7 @@ body.adding #scrim{opacity:1;pointer-events:auto}body.adding #sheet{transform:no
 'use strict';
 const API = 'https://api.hyperliquid.xyz/info';
 const N = window.Watch || null;            // the phone; absent when the page is opened in a browser
+const [APP, WID] = ((N && N.names && N.names()) || 'Oazy Research|Oazy Watchlist').split('|');
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KINDS = [['all', 'All'], ['c', 'Crypto'], ['s', 'Stocks'], ['i', 'Indices & ETFs'], ['m', 'Commodities'], ['f', 'FX']];
@@ -200,7 +201,7 @@ window.nextSrc = (img) => { const n = (img.dataset.next || '').split('|').filter
 function render() {
   const main = $('#main');
   let h = '';
-  if (N && !N.placed()) h += `<div class="hint">To put it on your home screen: <b>long-press an empty spot</b> → <b>Widgets</b> → <b>Oazy Research</b> → drag <b>Oazy Watchlist</b> out. Your list here is already saved.</div>`;
+  if (N && !N.placed()) h += `<div class="hint">To put it on your home screen: <b>long-press an empty spot</b> → <b>Widgets</b> → <b>${esc(APP)}</b> → drag <b>${esc(WID)}</b> out. Your list here is already saved.</div>`;
   cfg.groups.forEach((g, gi) => {
     h += `<section class="group glass" data-g="${gi}" style="animation-delay:${gi * 60}ms">
       <div class="gh"><span class="dot"></span><input value="${esc(g.name)}" placeholder="Group name" maxlength="28" data-gname="${gi}">

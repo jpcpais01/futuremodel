@@ -103,6 +103,13 @@ public class WatchWidget extends AppWidgetProvider {
     return PendingIntent.getBroadcast(c, 2, new Intent(c, WatchWidget.class).setAction(TICK), flags());
   }
 
+  /* The header opens the app the widget belongs to (the full app, or the list editor in the standalone one). */
+  private static Intent home(Context c) {
+    Intent i = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+    if (i == null) i = new Intent(c, WatchSettings.class);
+    return i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+  }
+
   static final boolean INLINE = Build.VERSION.SDK_INT >= 31;
 
   /* Puts the rows in. On Android 12+ the finished list is handed over in one piece, which the launcher swaps
@@ -177,7 +184,7 @@ public class WatchWidget extends AppWidgetProvider {
 
       v.setOnClickPendingIntent(R.id.w_refresh, PendingIntent.getBroadcast(c, 1, new Intent(c, WatchWidget.class).setAction(REFRESH), flags()));
       v.setOnClickPendingIntent(R.id.w_settings, PendingIntent.getActivity(c, 3, new Intent(c, WatchSettings.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags()));
-      v.setOnClickPendingIntent(R.id.w_brand, PendingIntent.getActivity(c, 4, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags()));
+      v.setOnClickPendingIntent(R.id.w_brand, PendingIntent.getActivity(c, 4, home(c), flags()));
       // Tapping a row opens its chart; each row and range button fills in its market (and range).
       int mut = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
       v.setPendingIntentTemplate(R.id.w_list, PendingIntent.getBroadcast(c, 5, new Intent(c, WatchWidget.class).setAction(ROW), PendingIntent.FLAG_UPDATE_CURRENT | mut));
