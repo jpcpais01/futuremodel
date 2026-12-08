@@ -4,38 +4,38 @@
 
 A paper portfolio held by a council of Claude agents. Each decision enters when it is applied (at that moment's prices, or at a chosen 09:30 New York open), and holdings drift with prices until the next meeting. Marked on free daily closes, after 0.1% per trade, against SPY and QQQ bought at the same moment.
 
-Updated 2026-12-05 03:44 UTC.
+Updated 2026-12-08 03:13 UTC.
 
 ![The Future against SPY and QQQ](chart.svg)
 
 | Value | Return | vs S&P 500 | vs Nasdaq-100 | Max drawdown | Since |
 |---:|---:|---:|---:|---:|---|
-| $96,130 | -3.87% | +0.71% | +1.07% | -6.55% | 2026-11-04 |
+| $96,020 | -3.98% | +1.51% | +2.45% | -6.55% | 2026-11-04 |
 
 > Own the future where cash flows fund it: MSFT, AMZN, GOOG, ANET, PANW and a 1% NVDA option, held as one named AI factor of about 15%. Fab gases and grids sit alongside them. A defensive cluster capped at 14.5% is hedged by IEF and RSP for the soft-PCE branch. Cash near 46% is kept to deploy through the Nov 25 to Dec 10 event stack.
 
 | Holding | Weight now | At entry | Since entry |
 |---|---:|---:|---:|
-| RSP Invesco S&P 500 Equal Weight ETF | 4.8% | 4.6% | +4.02% |
-| MSFT Microsoft | 4.6% | 5.1% | -17.07% |
-| IEF iShares 7-10 Year Treasury Bond ETF | 4.5% | 4.6% | -0.65% |
-| LIN Linde | 4.2% | 4.1% | +2.08% |
-| CB Chubb | 4.0% | 4.1% | +1.93% |
-| BRK-B Berkshire Hathaway | 3.6% | 3.6% | +2.76% |
-| V Visa | 3.2% | 3.1% | +1.58% |
-| LLY Eli Lilly | 3.2% | 3.1% | -0.99% |
-| IBE.MC Iberdrola | 3.2% | 3.1% | +3.41% |
-| AMZN Amazon | 3.1% | 3.1% | +0.72% |
-| JNJ Johnson & Johnson | 2.5% | 2.6% | -1.02% |
-| ANET Arista Networks | 2.3% | 2.1% | +9.53% |
-| UNP Union Pacific Corporation | 2.3% | 2.3% | -0.70% |
-| PANW Palo Alto Networks | 2.0% | 1.5% | +32.46% |
-| GOOG Alphabet | 1.6% | 1.5% | +2.75% |
-| AI.PA Air Liquide | 1.6% | 1.5% | +2.34% |
-| DIS Walt Disney | 1.1% | 1.0% | +9.21% |
-| ADP Automatic Data Processing | 1.1% | 1.0% | +4.21% |
-| NVDA NVIDIA | 1.0% | 1.0% | -31.68% |
-| AAPL Apple | 1.0% | 1.0% | -0.47% |
+| MSFT Microsoft | 4.7% | 5.1% | -15.49% |
+| RSP Invesco S&P 500 Equal Weight ETF | 4.7% | 4.6% | +3.08% |
+| IEF iShares 7-10 Year Treasury Bond ETF | 4.5% | 4.6% | -0.55% |
+| LIN Linde | 4.2% | 4.1% | +0.77% |
+| CB Chubb | 4.1% | 4.1% | +2.24% |
+| BRK-B Berkshire Hathaway | 3.6% | 3.6% | +1.76% |
+| V Visa | 3.2% | 3.1% | +2.19% |
+| LLY Eli Lilly | 3.2% | 3.1% | -0.68% |
+| IBE.MC Iberdrola | 3.2% | 3.1% | +4.20% |
+| AMZN Amazon | 3.1% | 3.1% | +1.02% |
+| JNJ Johnson & Johnson | 2.5% | 2.6% | -1.16% |
+| ANET Arista Networks | 2.3% | 2.1% | +6.82% |
+| UNP Union Pacific Corporation | 2.3% | 2.3% | -1.68% |
+| PANW Palo Alto Networks | 2.0% | 1.5% | +29.21% |
+| GOOG Alphabet | 1.6% | 1.5% | +3.64% |
+| AI.PA Air Liquide | 1.6% | 1.5% | +1.84% |
+| DIS Walt Disney | 1.1% | 1.0% | +11.66% |
+| ADP Automatic Data Processing | 1.1% | 1.0% | +4.37% |
+| AAPL Apple | 1.0% | 1.0% | +0.56% |
+| NVDA NVIDIA | 1.0% | 1.0% | -35.59% |
 | Cash | 45.1% | | |
 
 The [ledger](ledger.jsonl) hashes each entry with the one before it, so nothing can be changed after the fact. Meetings are in [sessions](sessions).
