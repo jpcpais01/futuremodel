@@ -1,10 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.oazy.council" android:versionCode="15" android:versionName="3.2.5">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.oazy.council" android:versionCode="27" android:versionName="3.3.11">
   <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36" />
   <uses-permission android:name="android.permission.INTERNET" />
   <application android:label="Oazy Research" android:icon="@mipmap/ic_launcher" android:theme="@style/Oazy" android:usesCleartextTraffic="false" android:allowBackup="false" android:hardwareAccelerated="true">
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" android:windowSoftInputMode="adjustResize">
       <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
     </activity>
+    <activity android:name=".WatchSettings" android:label="Watchlist" android:exported="true" android:taskAffinity="com.oazy.council.watch" android:excludeFromRecents="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" android:windowSoftInputMode="adjustResize">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+    </activity>
+    <receiver android:name=".WatchWidget" android:label="@string/watch_label" android:exported="true">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/watch_info" />
+    </receiver>
+    <service android:name=".WatchService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false" />
+    <provider android:name=".WatchProvider" android:authorities="com.oazy.council.watch" android:exported="true" />
   </application>
 </manifest>

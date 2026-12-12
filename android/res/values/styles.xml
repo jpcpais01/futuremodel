@@ -7,4 +7,15 @@
     <item name="android:navigationBarColor">#08090F</item>
     <item name="android:colorAccent">#FFD76A</item>
   </style>
+  <style name="W"/>
+  <style name="W.Title"><item name="android:textSize">14.5sp</item><item name="android:textColor">#F4F5F8</item><item name="android:letterSpacing">0.01</item><item name="android:fontFamily">sans-serif-medium</item></style>
+  <style name="W.Sub"><item name="android:textSize">10.5sp</item><item name="android:textColor">#8A8FA3</item><item name="android:fontFamily">sans-serif</item><item name="android:fontFeatureSettings">tnum</item></style>
+  <style name="W.Kick"><item name="android:textSize">10.5sp</item><item name="android:textColor">#8C909F</item><item name="android:letterSpacing">0.2</item><item name="android:fontFamily">sans-serif-medium</item></style>
+  <style name="W.Sym"><item name="android:textSize">15sp</item><item name="android:textColor">#F4F5F8</item><item name="android:maxLines">1</item><item name="android:fontFamily">sans-serif-medium</item></style>
+  <style name="W.Name"><item name="android:textSize">12sp</item><item name="android:textColor">#7C8195</item><item name="android:maxLines">1</item><item name="android:ellipsize">end</item><item name="android:fontFamily">sans-serif</item><item name="android:fontFeatureSettings">tnum</item></style>
+  <style name="W.Px"><item name="android:textSize">15sp</item><item name="android:textColor">#F4F5F8</item><item name="android:maxLines">1</item><item name="android:fontFamily">sans-serif-medium</item><item name="android:fontFeatureSettings">tnum</item></style>
+  <style name="W.Chg"><item name="android:textSize">12sp</item><item name="android:textColor">#A9ADBD</item><item name="android:maxLines">1</item><item name="android:fontFamily">sans-serif</item><item name="android:fontFeatureSettings">tnum</item></style>
+  <style name="W.Pct"><item name="android:textSize">12sp</item><item name="android:textColor">#A9ADBD</item><item name="android:maxLines">1</item><item name="android:fontFamily">sans-serif-medium</item><item name="android:fontFeatureSettings">tnum</item></style>
+  <style name="W.Ext"><item name="android:textSize">10sp</item><item name="android:textColor">#A9ADBD</item><item name="android:maxLines">1</item><item name="android:fontFamily">sans-serif-medium</item><item name="android:fontFeatureSettings">tnum</item><item name="android:letterSpacing">0.02</item></style>
+  <style name="W.Range"><item name="android:layout_width">0dp</item><item name="android:layout_weight">1</item><item name="android:layout_height">match_parent</item><item name="android:gravity">center</item><item name="android:textSize">12sp</item><item name="android:textColor">#A9ADBD</item><item name="android:background">@drawable/watch_chip</item><item name="android:fontFamily">sans-serif-medium</item><item name="android:maxLines">1</item></style>
 </resources>

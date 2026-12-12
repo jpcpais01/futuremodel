@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+  <FrameLayout android:id="@+id/g_gap" android:layout_width="match_parent" android:layout_height="10dp"/>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="10dp" android:paddingBottom="2dp">
+    <ImageView android:layout_width="5dp" android:layout_height="5dp" android:src="@drawable/watch_dot" android:importantForAccessibility="no"/>
+    <TextView android:id="@+id/g_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" style="@style/W.Kick"/>
+  </LinearLayout>
+</LinearLayout>

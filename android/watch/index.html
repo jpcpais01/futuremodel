@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Watchlist</title>
+<style>
+@font-face{font-family:Inter;font-weight:500;src:url(../fonts/Inter-500.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:600;src:url(../fonts/Inter-600.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:700;src:url(../fonts/Inter-700.woff2) format("woff2")}
+@font-face{font-family:Outfit;font-weight:500;src:url(../fonts/Outfit-500.woff2) format("woff2")}
+@font-face{font-family:Outfit;font-weight:800;src:url(../fonts/Outfit-800.woff2) format("woff2")}
+:root{--bg:#07080d;--text:#f4f5f8;--dim:#a9adbd;--mute:#6d7286;--up:#3ddc97;--dn:#ff5c7a;--gold:#ffd76a;--a:#8b7bff;--ease:cubic-bezier(.16,1,.3,1);--back:cubic-bezier(.34,1.56,.64,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font:500 15px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum","cv11";user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:60%;background:radial-gradient(60% 55% at 15% 20%,rgba(139,123,255,.20),transparent 70%),radial-gradient(45% 40% at 95% 10%,rgba(255,215,106,.08),transparent 70%);pointer-events:none;z-index:0}
+button,input{font:inherit;color:inherit;border:0;background:none;outline:0}
+button{cursor:pointer}
+.up{color:var(--up)}.dn{color:var(--dn)}
+#app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column}
+header{padding:18px 18px 10px;display:flex;align-items:flex-start;gap:12px;animation:fd .7s var(--ease) both}
+header .t{flex:1}
+h1{font:800 34px/1 Outfit,sans-serif;letter-spacing:-.015em}
+.lede{color:var(--dim);font-size:13.5px;margin-top:7px;display:flex;align-items:center;gap:8px}
+.lede i{width:7px;height:7px;border-radius:50%;background:var(--mute);flex:none;transition:background .4s}
+.lede i.live{background:var(--up);box-shadow:0 0 10px var(--up)}
+.round{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);color:var(--dim);flex:none;transition:transform .35s var(--back),background .2s,color .2s}
+.round:active{transform:scale(.9)}
+.round svg{width:19px;height:19px}
+main{flex:1;overflow-y:auto;padding:6px 14px 120px;-webkit-overflow-scrolling:touch}
+.glass{background:linear-gradient(160deg,rgba(255,255,255,.065),rgba(255,255,255,.022) 60%);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(255,255,255,.05),0 30px 60px -36px rgba(0,0,0,.85);border-radius:22px}
+.group{margin-bottom:14px;padding:6px 0 4px;animation:fd .6s var(--ease) both}
+.gh{display:flex;align-items:center;gap:8px;padding:6px 8px 4px 16px}
+.gh .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);flex:none}
+.gh input{flex:1;min-width:0;height:34px;font:700 12px Inter;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.7);border-radius:10px;padding:0 6px;transition:background .2s}
+.gh input:focus{background:rgba(255,255,255,.07);color:#fff}
+.gh .round{width:34px;height:34px}.gh .round svg{width:16px;height:16px}
+.items{min-height:8px}
+.row{display:flex;align-items:center;gap:12px;padding:0 6px 0 14px;height:62px;position:relative;background:transparent;touch-action:pan-y}
+.row+.row::before{content:"";position:absolute;left:64px;right:14px;top:0;height:1px;background:rgba(255,255,255,.06)}
+.tile{width:38px;height:38px;border-radius:11px;flex:none;overflow:hidden;display:grid;place-items:center;box-shadow:0 0 0 1px rgba(255,255,255,.08);font:800 13px Outfit,sans-serif;letter-spacing:-.02em;color:#fff;background:#11131c}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.nm{flex:1;min-width:0}
+.nm b{display:block;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm>span{display:block;color:#7c8195;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.px{text-align:right;flex:none}
+.px b{display:block;font-weight:600;font-size:14.5px}
+.pill{display:inline-block;margin-top:2px;font-weight:600;font-size:11.5px;padding:1px 6px;border-radius:7px;background:rgba(169,173,189,.12);color:var(--dim)}
+.pill.up{background:rgba(61,220,151,.12);color:var(--up)}.pill.dn{background:rgba(255,92,122,.12);color:var(--dn)}
+.ctl{display:flex;flex:none}
+.ctl button{width:38px;height:44px;display:grid;place-items:center;color:var(--mute);border-radius:12px}
+.ctl button:active{background:rgba(255,255,255,.08)}
+.ctl svg{width:18px;height:18px}
+.drag{touch-action:none;cursor:grab}
+.row.lift{position:fixed;z-index:50;left:14px;right:14px;border-radius:16px;background:#171a26;box-shadow:0 20px 50px -10px rgba(0,0,0,.9),0 0 0 1px rgba(139,123,255,.45);pointer-events:none;transition:none}
+.row.lift::before{display:none}
+.ph{height:62px;border-radius:14px;margin:0 10px;background:rgba(139,123,255,.08);box-shadow:inset 0 0 0 1.5px rgba(139,123,255,.35)}
+.empty{padding:6px 18px 14px;color:var(--mute);font-size:13px}
+.sec{margin:22px 4px 10px;font-size:11.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{height:36px;padding:0 15px;border-radius:999px;font-size:13.5px;font-weight:600;color:var(--dim);background:rgba(255,255,255,.055);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);transition:background .2s,color .2s,transform .35s var(--back);white-space:nowrap}
+.chip:active{transform:scale(.95)}
+.chip.on{background:#f4f5f8;color:#0b0c12;box-shadow:none}
+.note{color:var(--mute);font-size:12.5px;margin:10px 4px 0;line-height:1.5}
+.ghost{width:100%;height:52px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:9px;color:var(--dim);font-weight:600;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.1);border:0;transition:transform .35s var(--back),background .2s}
+.ghost:active{transform:scale(.98);background:rgba(255,255,255,.05)}
+.ghost svg{width:17px;height:17px}
+footer{position:fixed;left:0;right:0;bottom:0;padding:14px 16px 18px;background:linear-gradient(to top,var(--bg) 55%,transparent);z-index:5;display:flex;gap:10px;align-items:center}
+.btn{height:52px;padding:0 24px;border-radius:999px;font-weight:700;font-size:15.5px;display:inline-flex;align-items:center;justify-content:center;gap:10px;transition:transform .4s var(--back),box-shadow .3s}
+.btn:active{transform:scale(.96)}
+.btn.gold{flex:1;background:linear-gradient(135deg,#ffe49a,#ffc94a 55%,#f5a623);color:#1a1204;box-shadow:0 10px 40px -12px rgba(255,201,74,.7)}
+.btn.gh{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.btn svg{width:18px;height:18px}
+.saved{position:fixed;left:50%;top:16px;transform:translate(-50%,-30px);opacity:0;z-index:60;padding:8px 14px;border-radius:999px;background:rgba(23,26,38,.92);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);font-size:13px;font-weight:600;color:var(--dim);display:flex;gap:8px;align-items:center;transition:transform .5s var(--back),opacity .3s}
+.saved.on{transform:translate(-50%,0);opacity:1}
+.saved i{width:7px;height:7px;border-radius:50%;background:var(--up)}
+.hint{margin:4px 4px 16px;padding:14px 16px;border-radius:18px;background:rgba(255,215,106,.07);box-shadow:inset 0 0 0 1px rgba(255,215,106,.16);font-size:13px;color:#e9dcb2;line-height:1.5}
+.hint b{color:var(--gold)}
+/* add sheet */
+#scrim{position:fixed;inset:0;background:rgba(3,4,8,.6);opacity:0;pointer-events:none;transition:opacity .35s;z-index:20}
+#sheet{position:fixed;left:0;right:0;bottom:0;top:52px;z-index:21;background:#0c0e16;border-radius:26px 26px 0 0;box-shadow:0 -20px 60px -20px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.1);transform:translateY(105%);transition:transform .55s var(--ease);display:flex;flex-direction:column}
+body.adding #scrim{opacity:1;pointer-events:auto}body.adding #sheet{transform:none}
+.grab{width:40px;height:4px;border-radius:9px;background:rgba(255,255,255,.18);margin:10px auto 4px}
+.sh{padding:6px 16px 0;display:flex;align-items:center;gap:10px}
+.sh h3{flex:1;font:800 24px Outfit,sans-serif}
+.search{margin:12px 16px 0;height:48px;border-radius:16px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--mute)}
+.search svg{width:18px;height:18px;flex:none}
+.search input{flex:1;height:100%;font-size:16px;color:#fff}
+.search input::placeholder{color:var(--mute)}
+.filters{padding:12px 16px 8px;overflow-x:auto;display:flex;gap:6px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.to{padding:0 16px 8px;font-size:12.5px;color:var(--mute);display:flex;gap:6px;align-items:center;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.to::-webkit-scrollbar{display:none}
+.to .chip{height:30px;padding:0 12px;font-size:12.5px}
+#results{flex:1;overflow-y:auto;padding:0 2px 30px}
+#results .row{height:60px}
+.add{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;margin-right:6px;background:rgba(255,255,255,.07);color:var(--dim);transition:transform .35s var(--back),background .25s,color .25s}
+.add svg{width:18px;height:18px}
+.add.on{background:var(--gold);color:#1a1204;transform:scale(1.05)}
+.add:active{transform:scale(.88)}
+.tag{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--a);background:rgba(139,123,255,.13);padding:1px 5px;border-radius:5px;margin-left:6px;vertical-align:2px}
+.loading{padding:40px;text-align:center;color:var(--mute)}
+@keyframes fd{from{opacity:0;transform:translateY(12px)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="t">
+      <h1>Watchlist</h1>
+      <div class="lede"><i id="live"></i><span id="status">Live prices from Hyperliquid</span></div>
+    </div>
+    <button class="round" id="close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+  </header>
+  <main id="main"></main>
+  <footer>
+    <button class="btn gold" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add markets</button>
+    <button class="btn gh" id="done">Done</button>
+  </footer>
+</div>
+<div class="saved" id="saved"><i></i>Widget updated</div>
+<div id="scrim"></div>
+<div id="sheet" role="dialog" aria-label="Add markets">
+  <div class="grab"></div>
+  <div class="sh"><h3>Add markets</h3><button class="round" id="shClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>
+  <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="q" placeholder="Search BTC, Nvidia, gold, S&amp;P…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <div class="filters" id="filters"></div>
+  <div class="to" id="to"></div>
+  <div id="results"><div class="loading">Reading Hyperliquid…</div></div>
+</div>
+<script>
+'use strict';
+const API = 'https://api.hyperliquid.xyz/info';
+const N = window.Watch || null;            // the phone; absent when the page is opened in a browser
+const [APP, WID] = ((N && N.names && N.names()) || 'Oazy Research|Oazy Watchlist').split('|');
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const KINDS = [['all', 'All'], ['c', 'Crypto'], ['s', 'Stocks'], ['i', 'Indices & ETFs'], ['m', 'Commodities'], ['f', 'FX']];
+const ICON = {
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+  grip: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6.5" r="1.5"/><circle cx="15" cy="6.5" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="17.5" r="1.5"/><circle cx="15" cy="17.5" r="1.5"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M10 11v6M14 11v6M6.5 7l1 12a2 2 0 0 0 2 1.8h5a2 2 0 0 0 2-1.8l1-12M9.5 7V4.8a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V7"/></svg>',
+};
+const DEFAULT = { every: 15, groups: [{ name: 'Crypto', items: ['BTC', 'ETH', 'SOL', 'HYPE'] }, { name: 'Indices', items: ['xyz:SP500', 'xyz:XYZ100', 'xyz:SMH', 'xyz:DRAM'] }, { name: 'Stocks', items: ['xyz:MSTR', 'xyz:NVDA', 'xyz:TSLA'] }] };
+
+let cfg = DEFAULT, NAMES = {}, Q = {}, ALL = [], DEXES = {}, kind = 'all', target = 0;
+try { if (N) cfg = JSON.parse(N.config()); } catch (e) {}
+const BASE = {};   // today's base from the widget: the last market open for stocks and indices
+try { const c = N ? JSON.parse(N.cache()) : {}; for (const [k, v] of Object.entries(c.q || {})) { Q[k] = { p: v.p, o: v.o }; if (v.b) BASE[k] = v.b; } } catch (e) {}
+if (!Array.isArray(cfg.groups)) cfg.groups = [];
+
+const dex = (c) => (c.includes(':') ? c.split(':')[0] : '');
+const sym = (c) => (c.includes(':') ? c.split(':')[1] : c);
+const key = (c) => (dex(c) ? '@' + sym(c) : c);
+const meta = (c) => NAMES[key(c)] || {};
+const name = (c) => meta(c).n || (dex(c) ? (DEXES[dex(c)] || dex(c).toUpperCase()) + ' market' : 'Hyperliquid perp');
+const kindOf = (c) => meta(c).k || (dex(c) ? 's' : 'c');
+
+function decimals(px, v) {
+  const f = (String(px).split('.')[1] || '').replace(/0+$/, '').length;
+  const min = Math.abs(v) >= 1 ? 2 : Math.abs(v) >= 0.01 ? 4 : 6;
+  return Math.min(Math.max(f, min), 8);
+}
+function num(v, d, sign) {
+  const s = new Intl.NumberFormat(navigator.language, { minimumFractionDigits: d, maximumFractionDigits: d }).format(Math.abs(v));
+  if (v < 0 && /[1-9]/.test(s)) return '−' + s;
+  return sign && v > 0 ? '+' + s : s;
+}
+function quote(c) {
+  const q = Q[c]; if (!q) return '<div class="px"><b>—</b></div>';
+  const p = +q.p, o = +q.o; if (!isFinite(p)) return '<div class="px"><b>—</b></div>';
+  const d = decimals(q.p, p);
+  if (!(o > 0)) return `<div class="px"><b>${num(p, d)}</b></div>`;
+  const pct = (p - o) / o * 100, cl = pct > 0 ? 'up' : pct < 0 ? 'dn' : '';
+  return `<div class="px"><b>${num(p, d)}</b><span class="pill ${cl}">${num(pct, 2, true)}%</span></div>`;
+}
+function tile(c) {
+  const m = meta(c), s = sym(c);
+  if (m.icon) return `<span class="tile"><img src="${esc(m.icon)}" alt="" draggable="false"></span>`;
+  // Hyperliquid's own icon, then the same symbol on XYZ, then the app's logos, then a monogram.
+  const srcs = ['coins/' + c.replace(':', '_') + '.webp'];
+  if (dex(c)) srcs.push('coins/xyz_' + s + '.webp');
+  srcs.push('../logos/' + (m.logo || s) + '.webp');
+  return `<span class="tile"><img src="${esc(srcs[0])}" data-next="${esc(srcs.slice(1).join('|'))}" data-g="${esc(m.g || glyph(s))}" data-b="${esc(m.bg || hashColor(s))}" data-f="${esc(m.fg || '')}" alt="" draggable="false" onerror="nextSrc(this)"></span>`;
+}
+function glyph(s) { return /^k[A-Z]/.test(s) ? s[1] : s.length <= 3 ? s : s.slice(0, 2); }
+function textTile(g, bg, fg) {
+  const size = g.length === 1 ? 19 : g.length === 2 ? 14.5 : 11.5;
+  return `<span class="tile" style="background:linear-gradient(145deg,${bg},color-mix(in oklab,${bg} 45%,#07080d));color:${fg || '#fff'};font-size:${size}px">${esc(g)}</span>`;
+}
+const PAL = ['#8b7bff', '#2f7bff', '#22b39a', '#e9473b', '#f7a536', '#6d5cff', '#3aa0ff', '#d96b2b', '#1fa36a', '#c23b3b'];
+function hashColor(s) { let h = 0; for (const ch of s) h = (Math.imul(31, h) + ch.charCodeAt(0)) | 0; return PAL[Math.abs(h) % PAL.length]; }
+window.textTile = textTile;
+window.nextSrc = (img) => { const n = (img.dataset.next || '').split('|').filter(Boolean); if (n.length) { img.dataset.next = n.slice(1).join('|'); img.src = n[0]; } else img.parentNode.outerHTML = textTile(img.dataset.g, img.dataset.b, img.dataset.f); };
+
+// ------------------------------------------------------------------ the list
+
+function render() {
+  const main = $('#main');
+  let h = '';
+  if (N && !N.placed()) h += `<div class="hint">To put it on your home screen: <b>long-press an empty spot</b> → <b>Widgets</b> → <b>${esc(APP)}</b> → drag <b>${esc(WID)}</b> out. Your list here is already saved.</div>`;
+  cfg.groups.forEach((g, gi) => {
+    h += `<section class="group glass" data-g="${gi}" style="animation-delay:${gi * 60}ms">
+      <div class="gh"><span class="dot"></span><input value="${esc(g.name)}" placeholder="Group name" maxlength="28" data-gname="${gi}">
+        <button class="round" data-addto="${gi}" aria-label="Add to this group">${ICON.plus}</button>
+        <button class="round" data-delg="${gi}" aria-label="Delete group">${ICON.trash}</button></div>
+      <div class="items" data-items="${gi}">${g.items.map((c) => row(c)).join('')}</div>
+      ${g.items.length ? '' : '<div class="empty">Empty. Tap + to add markets, or drag one here.</div>'}
+    </section>`;
+  });
+  h += `<button class="ghost" id="newg">${ICON.plus}New group</button>
+    <div class="sec">Refresh every</div>
+    <div class="chips" id="every">${[[5, '5 min'], [15, '15 min'], [30, '30 min'], [60, '1 hour']].map(([v, l]) => `<button class="chip ${cfg.every === v ? 'on' : ''}" data-every="${v}">${l}</button>`).join('')}</div>
+    <p class="note">The widget refreshes while your phone is in use and never wakes it up, so it costs almost no battery. The ↻ button on the widget refreshes right away. Tap a market on the widget to open its candle chart (Today, 1W, 1M, 3M, YTD); tap it again to close.</p>
+    <p class="note">Prices are Hyperliquid's mark prices; the change is against 24 hours ago. Free public data, no account and no key.</p>`;
+  main.innerHTML = h;
+}
+function row(c) {
+  return `<div class="row" data-coin="${esc(c)}">${tile(c)}<div class="nm"><b>${esc(sym(c))}</b><span>${esc(name(c))}</span></div>${quote(c)}
+    <div class="ctl"><button data-rm aria-label="Remove">${ICON.x}</button><button class="drag" aria-label="Move">${ICON.grip}</button></div></div>`;
+}
+
+let saveT = 0, toastT = 0;
+function changed(redraw = true) {
+  if (redraw) render();
+  clearTimeout(saveT);
+  saveT = setTimeout(flush, 500);
+}
+function flush() {
+  clearTimeout(saveT); saveT = 0;
+  if (!N) return;
+  if (N.save(JSON.stringify(cfg)) && N.placed()) {
+    const t = $('#saved'); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1600);
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'close' || b.id === 'done') { flush(); N ? N.close() : history.back(); return; }
+  if (b.id === 'addBtn') return openSheet(lastGroup());
+  if (b.id === 'shClose') return closeSheet();
+  if (b.id === 'newg') { cfg.groups.push({ name: 'New group', items: [] }); changed(); setTimeout(() => { const i = $(`[data-gname="${cfg.groups.length - 1}"]`); i && (i.focus(), i.select()); }, 60); return; }
+  if (b.dataset.every) { cfg.every = +b.dataset.every; changed(); return; }
+  if (b.dataset.addto) return openSheet(+b.dataset.addto);
+  if (b.dataset.delg) {
+    const gi = +b.dataset.delg, g = cfg.groups[gi];
+    if (g.items.length && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.style.background = 'rgba(255,92,122,.22)'; b.style.color = '#ff5c7a'; setTimeout(() => { b.dataset.sure = ''; b.style.background = ''; b.style.color = ''; }, 2200); return; }
+    cfg.groups.splice(gi, 1); changed(); return;
+  }
+  if (b.hasAttribute('data-rm')) {
+    const r = b.closest('.row'), gi = +r.closest('[data-items]').dataset.items;
+    const i = [...r.parentNode.children].indexOf(r);
+    r.style.transition = 'opacity .25s, transform .35s var(--ease)'; r.style.opacity = '0'; r.style.transform = 'translateX(40px)';
+    setTimeout(() => { cfg.groups[gi].items.splice(i, 1); changed(); }, 220);
+    return;
+  }
+  if (b.dataset.kind) { kind = b.dataset.kind; drawFilters(); drawResults(); return; }
+  if (b.dataset.target) { target = +b.dataset.target; drawTo(); drawResults(); return; }
+  if (b.dataset.toggle) {
+    const c = b.dataset.toggle, g = cfg.groups[target]; if (!g) return;
+    const i = g.items.indexOf(c);
+    if (i >= 0) g.items.splice(i, 1); else g.items.push(c);
+    b.classList.toggle('on', i < 0); b.innerHTML = i < 0 ? ICON.ok : ICON.plus;
+    changed();
+  }
+});
+document.addEventListener('input', (e) => {
+  if (e.target.dataset.gname) { cfg.groups[+e.target.dataset.gname].name = e.target.value; changed(false); }
+  if (e.target.id === 'q') drawResults();
+});
+function lastGroup() { return Math.max(0, Math.min(target, cfg.groups.length - 1)); }
+
+// ------------------------------------------------------------------ drag to reorder
+
+let drag = null;
+document.addEventListener('pointerdown', (e) => {
+  const h = e.target.closest('.drag'); if (!h) return;
+  e.preventDefault();
+  const r = h.closest('.row'), box = r.getBoundingClientRect();
+  const ph = document.createElement('div'); ph.className = 'ph';
+  r.parentNode.insertBefore(ph, r);
+  r.classList.add('lift'); r.style.top = box.top + 'px';   // stays in the page (so the finger keeps it), just lifted
+  drag = { r, ph, dy: e.clientY - box.top, id: e.pointerId };
+  h.setPointerCapture && h.setPointerCapture(e.pointerId);
+  if (navigator.vibrate) navigator.vibrate(8);
+});
+document.addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  drag.r.style.top = (e.clientY - drag.dy) + 'px';
+  const lists = [...document.querySelectorAll('[data-items]')];
+  let best = null;
+  for (const l of lists) { const b = l.closest('.group').getBoundingClientRect(); if (e.clientY >= b.top - 10 && e.clientY <= b.bottom + 10) best = l; }
+  if (!best) return;
+  const rows = [...best.querySelectorAll('.row')].filter((x) => x !== drag.r);
+  const before = rows.find((x) => { const b = x.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; });
+  if (before) { if (before.previousElementSibling !== drag.ph) best.insertBefore(drag.ph, before); } else if (best.lastElementChild !== drag.ph && !(best.lastElementChild === drag.r && drag.r.previousElementSibling === drag.ph)) best.appendChild(drag.ph);
+  const m = $('#main'), mb = m.getBoundingClientRect();
+  if (e.clientY < mb.top + 50) m.scrollTop -= 8; else if (e.clientY > mb.bottom - 120) m.scrollTop += 8;
+});
+function drop() {
+  if (!drag) return;
+  const { r, ph } = drag; drag = null;
+  r.classList.remove('lift'); r.style.top = '';
+  ph.parentNode.insertBefore(r, ph); ph.remove();
+  cfg.groups.forEach((g, gi) => { g.items = [...document.querySelectorAll(`[data-items="${gi}"] .row`)].map((x) => x.dataset.coin); });
+  changed();
+}
+document.addEventListener('pointerup', drop);
+document.addEventListener('pointercancel', drop);
+
+// ------------------------------------------------------------------ add sheet
+
+function openSheet(gi) {
+  if (!cfg.groups.length) cfg.groups.push({ name: 'Watchlist', items: [] }), changed();
+  target = Math.max(0, Math.min(gi, cfg.groups.length - 1));
+  document.body.classList.add('adding');
+  drawFilters(); drawTo(); drawResults();
+}
+function closeSheet() { document.body.classList.remove('adding'); $('#q').blur(); render(); }
+window.wBack = () => { if (document.body.classList.contains('adding')) { closeSheet(); return true; } flush(); return false; };
+function drawFilters() { $('#filters').innerHTML = KINDS.map(([k, l]) => `<button class="chip ${kind === k ? 'on' : ''}" data-kind="${k}">${l}</button>`).join(''); }
+function drawTo() { $('#to').innerHTML = 'Adding to' + cfg.groups.map((g, i) => `<button class="chip ${i === target ? 'on' : ''}" data-target="${i}">${esc(g.name || 'Group ' + (i + 1))}</button>`).join(''); }
+function drawResults() {
+  const el = $('#results');
+  if (!ALL.length) { el.innerHTML = `<div class="loading">${loadErr ? 'Could not reach Hyperliquid. Check your connection.' : 'Reading Hyperliquid…'}</div>`; return; }
+  const q = $('#q').value.trim().toLowerCase();
+  const inG = new Set(cfg.groups[target] ? cfg.groups[target].items : []);
+  let list = ALL.filter((m) => kind === 'all' || kindOf(m.c) === kind);
+  if (q) list = list.filter((m) => m.s.toLowerCase().includes(q) || name(m.c).toLowerCase().includes(q) || m.c.toLowerCase() === q)
+    .sort((a, b) => (b.s.toLowerCase() === q) - (a.s.toLowerCase() === q) || (b.s.toLowerCase().startsWith(q)) - (a.s.toLowerCase().startsWith(q)) || b.v - a.v);
+  list = list.slice(0, 120);
+  el.innerHTML = list.length ? list.map((m) => `<div class="row">${tile(m.c)}<div class="nm"><b>${esc(m.s)}${m.d && m.d !== 'xyz' ? `<span class="tag">${esc(m.d.toUpperCase())}</span>` : ''}</b><span>${esc(name(m.c))}</span></div>${quote(m.c)}
+      <button class="add ${inG.has(m.c) ? 'on' : ''}" data-toggle="${esc(m.c)}" aria-label="Add">${inG.has(m.c) ? ICON.ok : ICON.plus}</button></div>`).join('')
+    : '<div class="loading">Nothing on Hyperliquid matches that.</div>';
+}
+
+// ------------------------------------------------------------------ data
+
+async function info(body) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+let loadErr = false;
+async function load() {
+  try {
+    const dexes = await info({ type: 'perpDexs' });
+    const names = ['', ...dexes.filter(Boolean).map((d) => { DEXES[d.name] = d.fullName; return d.name; })];
+    const out = await Promise.allSettled(names.map((d) => info(d ? { type: 'metaAndAssetCtxs', dex: d } : { type: 'metaAndAssetCtxs' })));
+    const all = [];
+    out.forEach((r, i) => {
+      if (r.status !== 'fulfilled') return;
+      const [m, ctx] = r.value;
+      m.universe.forEach((u, j) => {
+        const x = ctx[j] || {};
+        Q[u.name] = { p: x.markPx, o: BASE[u.name] || x.prevDayPx };
+        if (u.isDelisted || !x.markPx) return;
+        all.push({ c: u.name, s: sym(u.name), d: names[i], v: +x.dayNtlVlm || 0 });
+      });
+    });
+    ALL = all.sort((a, b) => b.v - a.v);
+    $('#live').className = 'live';
+    $('#status').textContent = 'Live from Hyperliquid · ' + new Intl.DateTimeFormat(navigator.language, { hour: '2-digit', minute: '2-digit' }).format(new Date());
+  } catch (e) {
+    loadErr = true; $('#status').textContent = 'Offline · showing the last prices';
+  }
+  if (!drag) render();
+  if (document.body.classList.contains('adding')) drawResults();
+}
+
+fetch('markets.json').then((r) => r.json()).then((j) => { NAMES = j; }).catch(() => {}).finally(() => { render(); load(); });
+render();
+</script>
+</body>
+</html>
