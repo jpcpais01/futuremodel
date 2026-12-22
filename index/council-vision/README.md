@@ -4,25 +4,25 @@
 
 A paper portfolio held by a council of Claude agents. Each decision enters when it is applied (at that moment's prices, or at a chosen 09:30 New York open), and holdings drift with prices until the next meeting. Marked on free daily closes, after 0.1% per trade, against SPY and QQQ bought at the same moment.
 
-Updated 2026-12-21 21:52 UTC.
+Updated 2026-12-22 02:50 UTC.
 
 ![Vision against SPY and QQQ](chart.svg)
 
 | Value | Return | vs S&P 500 | vs Nasdaq-100 | Max drawdown | Since |
 |---:|---:|---:|---:|---:|---|
-| $93,327 | -6.67% | -2.54% | -5.92% | -10.49% | 2026-11-05 |
+| $93,353 | -6.65% | -2.52% | -6.07% | -10.49% | 2026-11-05 |
 
 > Own quality cash-flow growth across several uncorrelated engines: a capped AI-capex sleeve led by NVDA, a health-care growth sleeve led by LLY, ABBV and VRTX, payments and financial ballast, and equal-weight breadth. Cash at the 18% floor absorbs a Nov 17 gap and keeps capital ready to redeploy into chips if CPI is soft and NVDA prints clean.
 
 | Holding | Weight now | At entry | Since entry |
 |---|---:|---:|---:|
-| RSP Invesco S&P 500 Equal Weight ETF | 7.2% | 7.0% | -4.15% |
+| RSP Invesco S&P 500 Equal Weight ETF | 7.2% | 7.0% | -3.79% |
 | VZ Verizon | 5.8% | 5.0% | +7.36% |
 | AMZN Amazon | 5.3% | 5.0% | -0.67% |
 | BRK-B Berkshire Hathaway | 5.3% | 5.0% | -1.11% |
 | ABBV AbbVie | 5.2% | 5.0% | -3.82% |
 | LLY Eli Lilly | 4.9% | 5.0% | -8.22% |
-| NVDA NVIDIA | 4.7% | 6.0% | -27.75% |
+| NVDA NVIDIA | 4.6% | 6.0% | -27.75% |
 | BMY Bristol-Myers Squibb | 4.6% | 5.0% | -14.23% |
 | MSFT Microsoft | 4.4% | 5.0% | -17.17% |
 | GOOG Alphabet | 4.2% | 4.0% | -1.96% |

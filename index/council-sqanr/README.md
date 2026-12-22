@@ -4,13 +4,13 @@
 
 A paper portfolio held by a council of Claude agents. Each decision enters when it is applied (at that moment's prices, or at a chosen 09:30 New York open), and holdings drift with prices until the next meeting. Marked on free daily closes, after 0.1% per trade, against SPY and QQQ bought at the same moment.
 
-Updated 2026-12-21 21:52 UTC.
+Updated 2026-12-22 02:50 UTC.
 
 ![SQANR against SPY and QQQ](chart.svg)
 
 | Value | Return | vs S&P 500 | vs Nasdaq-100 | Max drawdown | Since |
 |---:|---:|---:|---:|---:|---|
-| $95,123 | -4.88% | -0.75% | -4.13% | -7.25% | 2026-11-05 |
+| $95,138 | -4.86% | -0.73% | -4.28% | -7.25% | 2026-11-05 |
 
 > Carry first: SHY at 4.59% plus cash covers a hot CPI and a December hike. AI exposure is held at quality and fair prices (MSFT, NVDA, GOOG, AMZN, ANET) and capped at 17%. Rate-proxy defensives are limited to 17%, and the balance sits in company-specific earnings in health care, mobility and insurance.
 
@@ -19,8 +19,8 @@ Updated 2026-12-21 21:52 UTC.
 | SHY iShares 1-3 Year Treasury Bond ETF | 27.4% | 26.0% | +0.16% |
 | UBER Uber | 4.5% | 5.0% | -14.62% |
 | MSFT Microsoft | 4.3% | 5.0% | -17.17% |
+| RSP Invesco S&P 500 Equal Weight ETF | 4.0% | 4.0% | -3.79% |
 | ABBV AbbVie | 4.0% | 4.0% | -3.82% |
-| RSP Invesco S&P 500 Equal Weight ETF | 4.0% | 4.0% | -4.15% |
 | VZ Verizon | 3.4% | 3.0% | +7.36% |
 | AMZN Amazon | 3.1% | 3.0% | -0.67% |
 | GOOG Alphabet | 3.1% | 3.0% | -1.96% |
