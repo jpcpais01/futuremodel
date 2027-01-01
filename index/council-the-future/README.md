@@ -4,13 +4,13 @@
 
 A paper portfolio held by a council of Claude agents. Each decision enters when it is applied (at that moment's prices, or at a chosen 09:30 New York open), and holdings drift with prices until the next meeting. Marked on free daily closes, after 0.1% per trade, against SPY and QQQ bought at the same moment.
 
-Updated 2027-01-01 03:00 UTC.
+Updated 2027-01-01 21:01 UTC.
 
 ![The Future against SPY and QQQ](chart.svg)
 
 | Value | Return | vs S&P 500 | vs Nasdaq-100 | Max drawdown | Since |
 |---:|---:|---:|---:|---:|---|
-| $95,907 | -4.09% | +0.79% | -0.50% | -6.94% | 2026-11-04 |
+| $95,881 | -4.12% | +0.76% | -0.52% | -6.94% | 2026-11-04 |
 
 > Own the future where cash flows fund it: MSFT, AMZN, GOOG, ANET, PANW and a 1% NVDA option, held as one named AI factor of about 15%. Fab gases and grids sit alongside them. A defensive cluster capped at 14.5% is hedged by IEF and RSP for the soft-PCE branch. Cash near 46% is kept to deploy through the Nov 25 to Dec 10 event stack.
 
@@ -24,14 +24,14 @@ Updated 2027-01-01 03:00 UTC.
 | BRK-B Berkshire Hathaway | 3.6% | 3.6% | +3.66% |
 | AMZN Amazon | 3.3% | 3.1% | +6.86% |
 | V Visa | 3.3% | 3.1% | +2.35% |
-| IBE.MC Iberdrola | 3.1% | 3.1% | +1.83% |
+| IBE.MC Iberdrola | 3.1% | 3.1% | +1.22% |
 | LLY Eli Lilly | 3.0% | 3.1% | -7.75% |
 | ANET Arista Networks | 2.7% | 2.1% | +27.39% |
 | JNJ Johnson & Johnson | 2.4% | 2.6% | -5.15% |
 | PANW Palo Alto Networks | 2.2% | 1.5% | +45.97% |
 | UNP Union Pacific Corporation | 2.2% | 2.3% | -5.12% |
 | GOOG Alphabet | 1.5% | 1.5% | +1.34% |
-| AI.PA Air Liquide | 1.5% | 1.5% | -3.92% |
+| AI.PA Air Liquide | 1.4% | 1.5% | -4.52% |
 | DIS Walt Disney | 1.1% | 1.0% | +12.68% |
 | ADP Automatic Data Processing | 1.1% | 1.0% | +4.09% |
 | NVDA NVIDIA | 1.0% | 1.0% | -33.63% |
